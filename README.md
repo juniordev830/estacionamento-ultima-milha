@@ -1,5 +1,7 @@
 # Estacionamento e última milha
 
+**Navegação** · [Rodar](#rodar) · [Uso](#uso) · [Google Maps](#google-maps) · [Código e estudo](docs/ENGENHARIA_REVERSA.md)
+
 Compare pontos de estacionamento, com links para dirigir até lá e caminhar ao destino.
 
 ## Rodar
@@ -45,3 +47,13 @@ Informe opcionalmente `"ordenar_por": "preco"`, `"caminhada"` ou `"tempo"` no JS
 ## Critérios de comparação
 
 Informe opcionalmente `"ordenar_por": "preco"`, `"caminhada"` ou `"tempo"` no JSON. Os limites continuam obrigatórios. O JSON com critério explícito inclui `minutos_caminhada`; sem a propriedade, o formato anterior é preservado. O CSV mantém suas colunas e segue a ordenação escolhida.
+
+## Código e roteiro de estudo
+
+Que contrato deve distinguir a quilometragem de carro do tempo de caminhada? O [guia de engenharia reversa](docs/ENGENHARIA_REVERSA.md) reúne o mapa dos módulos e uma pergunta técnica baseada no projeto.
+
+Mantido por [João Junior](https://github.com/juniordev830).
+
+## Privacidade das rotas
+
+Consulte [tratamento de localização](docs/PRIVACIDADE_LOCALIZACAO.md) antes de usar endereços reais ou publicar relatórios.

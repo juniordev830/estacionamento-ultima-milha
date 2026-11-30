@@ -4,3 +4,8 @@ __pycache__/
 .env
 .env.*
 !.env.example
+
+# Endereços e relatórios pessoais; exemplos fictícios continuam versionados.
+private-data/
+exports/
+*.gps.json
