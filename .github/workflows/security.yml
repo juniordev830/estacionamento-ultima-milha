@@ -1,0 +1,14 @@
+name: Source security
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+  schedule:
+    - cron: '17 7 * * 2'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  security:
+    uses: juniordev830/code-security-scanner/.github/workflows/security.yml@f4329a6c9e0af35af3b378123bcdb606278318ba

@@ -39,8 +39,21 @@ O comparador aceita até 100 pontos de estacionamento por execução. Para valor
 
 Arquivos e entrada padrão JSON são limitados a 1 MB (1.000.000 bytes). Entradas maiores não são processadas.
 
+
+## Critérios de comparação
+
+Informe opcionalmente `"ordenar_por": "preco"`, `"caminhada"` ou `"tempo"` no JSON. Os limites continuam obrigatórios. A saída JSON com critério explícito inclui `minutos_caminhada`; sem a propriedade, o formato anterior é preservado. O CSV mantém suas colunas e segue a ordenação escolhida.
+
+## Novo recurso
+
+O filtro opcional `teto_total_min` limita a soma da duração de carro e caminhada, além dos limites anteriores de preço e caminhada.
+
 ## Código e roteiro de estudo
 
 Que contrato deve distinguir a quilometragem de carro do tempo de caminhada? O [guia de engenharia reversa](docs/ENGENHARIA_REVERSA.md) reúne o mapa dos módulos e uma pergunta técnica baseada no projeto.
 
 Mantido por [João Junior](https://github.com/juniordev830).
+
+## Privacidade das rotas
+
+Consulte [tratamento de localização](docs/PRIVACIDADE_LOCALIZACAO.md) antes de usar endereços reais ou publicar relatórios.
