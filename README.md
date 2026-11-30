@@ -44,9 +44,9 @@ Arquivos e entrada padrão JSON são limitados a 1 MB (1.000.000 bytes). Entrada
 
 Informe opcionalmente `"ordenar_por": "preco"`, `"caminhada"` ou `"tempo"` no JSON. Os limites continuam obrigatórios. A saída JSON com critério explícito inclui `minutos_caminhada`; sem a propriedade, o formato anterior é preservado. O CSV mantém suas colunas e segue a ordenação escolhida.
 
-## Critérios de comparação
+## Novo recurso
 
-Informe opcionalmente `"ordenar_por": "preco"`, `"caminhada"` ou `"tempo"` no JSON. Os limites continuam obrigatórios. O JSON com critério explícito inclui `minutos_caminhada`; sem a propriedade, o formato anterior é preservado. O CSV mantém suas colunas e segue a ordenação escolhida.
+O filtro opcional `teto_total_min` limita a soma da duração de carro e caminhada, além dos limites anteriores de preço e caminhada.
 
 ## Código e roteiro de estudo
 
