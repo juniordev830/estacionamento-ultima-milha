@@ -1,5 +1,7 @@
 # Estacionamento e última milha
 
+**Navegação** · [Rodar](#rodar) · [Uso](#uso) · [Google Maps](#google-maps) · [Código e estudo](docs/ENGENHARIA_REVERSA.md)
+
 Compare pontos de estacionamento, com links para dirigir até lá e caminhar ao destino.
 
 ## Rodar
@@ -41,3 +43,9 @@ Arquivos e entrada padrão JSON são limitados a 1 MB (1.000.000 bytes). Entrada
 ## Novo recurso
 
 O filtro opcional `teto_total_min` limita a soma da duração de carro e caminhada, além dos limites anteriores de preço e caminhada.
+
+## Código e roteiro de estudo
+
+Que contrato deve distinguir a quilometragem de carro do tempo de caminhada? O [guia de engenharia reversa](docs/ENGENHARIA_REVERSA.md) reúne o mapa dos módulos e uma pergunta técnica baseada no projeto.
+
+Mantido por [João Junior](https://github.com/juniordev830).
