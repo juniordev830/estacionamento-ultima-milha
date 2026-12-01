@@ -26,6 +26,10 @@ class CitySchemaTests(unittest.TestCase):
         with self.assertRaises(ValidationError):
             CityCreate(name="Natal", state_code="RN", ibge_code="2408102", fake=True)
 
+    def test_rejects_unknown_timezone(self):
+        with self.assertRaises(ValidationError):
+            CityCreate(name="Natal", state_code="RN", timezone="Mars/Olympus")
+
 
 class PlaceSchemaTests(unittest.TestCase):
     def test_accepts_valid_coordinates(self):
@@ -60,7 +64,6 @@ class PriceObservationSchemaTests(unittest.TestCase):
                 item_name="Arroz 1 kg",
                 amount=Decimal("6.90"),
                 unit="unidade",
-                source_type="PARTNER",
                 observed_at=datetime(2026, 11, 30, 12, 0),
             )
 
@@ -73,8 +76,20 @@ class PriceObservationSchemaTests(unittest.TestCase):
                 amount=Decimal("6.90"),
                 currency="R$",
                 unit="unidade",
-                source_type="PARTNER",
                 observed_at=datetime(2026, 11, 30, 12, 0, tzinfo=timezone.utc),
+            )
+
+    def test_rejects_client_controlled_verification_fields(self):
+        with self.assertRaises(ValidationError):
+            PriceObservationCreate(
+                place_id=uuid4(),
+                source_id=uuid4(),
+                item_name="Arroz 1 kg",
+                amount=Decimal("6.90"),
+                unit="unidade",
+                observed_at=datetime(2026, 11, 30, 12, 0, tzinfo=timezone.utc),
+                source_type="PARTNER",
+                verification_status="VERIFIED",
             )
 
     def test_rejects_non_positive_price(self):
@@ -85,7 +100,6 @@ class PriceObservationSchemaTests(unittest.TestCase):
                 item_name="Arroz 1 kg",
                 amount=Decimal("0"),
                 unit="unidade",
-                source_type="PARTNER",
                 observed_at=datetime(2026, 11, 30, 12, 0, tzinfo=timezone.utc),
             )
 

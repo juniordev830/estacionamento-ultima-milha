@@ -34,7 +34,7 @@ erDiagram
 - Limites municipais e de bairros serão `geometry(MultiPolygon, 4326)`.
 - Índices GiST serão criados nas colunas espaciais.
 - Valores de preço serão `numeric(12,2)`, nunca `float`.
-- Cada observação de preço mantém `observed_at`, `source_id`, `source_type` e `verification_status`.
+- Cada observação de preço mantém `observed_at`, `source_id` e `verification_status`. O tipo de origem é obtido do cadastro da fonte (`data_sources`), evitando que o cliente declare uma origem diferente da fonte associada.
 - Não atualizar o valor antigo de preço: inserir nova observação preserva histórico.
 - Horários e dados variáveis não serão considerados atuais sem política de atualização por categoria.
 

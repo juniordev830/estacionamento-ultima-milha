@@ -60,6 +60,8 @@ Resposta `200`:
 - Erros de validação serão padronizados antes de liberar os endpoints de domínio.
 - Datas serão ISO 8601 com fuso horário explícito.
 - Valores monetários serão decimais, acompanhados de moeda e unidade.
+- O cliente não poderá definir `verification_status`; o estado de verificação será controlado pelo servidor.
+- O tipo de origem será derivado do registro `data_sources` associado, não aceito como declaração livre do cliente.
 - Coordenadas usarão latitude e longitude WGS84; a persistência usará tipos PostGIS.
 - Respostas de provedores externos serão tratadas como dados não confiáveis.
 

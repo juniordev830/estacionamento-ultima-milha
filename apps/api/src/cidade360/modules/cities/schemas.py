@@ -2,6 +2,7 @@
 
 from typing import ClassVar
 from uuid import UUID
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -35,6 +36,15 @@ class CityCreate(BaseModel):
     def validate_state_code(cls, value: str) -> str:
         if value not in cls.VALID_STATE_CODES:
             raise ValueError("Informe uma sigla válida de unidade federativa brasileira.")
+        return value
+
+    @field_validator("timezone")
+    @classmethod
+    def validate_timezone(cls, value: str) -> str:
+        try:
+            ZoneInfo(value)
+        except ZoneInfoNotFoundError as exc:
+            raise ValueError("Informe um identificador de fuso horário válido.") from exc
         return value
 
     @field_validator("country_code", mode="before")

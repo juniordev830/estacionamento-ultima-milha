@@ -62,7 +62,7 @@ CREATE TABLE data_sources (
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     CONSTRAINT data_sources_type_valid CHECK (source_type IN (
-        'PUBLIC', 'PARTNER', 'BUSINESS', 'COMMUNITY', 'PROVIDER', 'MANUAL'
+        'PUBLIC', 'PARTNER', 'BUSINESS', 'COMMUNITY', 'PROVIDER', 'MANUAL', 'ESTIMATED'
     ))
 );
 
@@ -101,14 +101,12 @@ CREATE TABLE price_observations (
     amount NUMERIC(12, 2) NOT NULL,
     currency CHAR(3) NOT NULL DEFAULT 'BRL',
     unit VARCHAR(40) NOT NULL,
-    source_type VARCHAR(16) NOT NULL,
     verification_status VARCHAR(16) NOT NULL DEFAULT 'PENDING',
     observed_at TIMESTAMPTZ NOT NULL,
     valid_until TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     CONSTRAINT price_amount_positive CHECK (amount > 0),
     CONSTRAINT price_currency_format CHECK (currency ~ '^[A-Z]{3}$'),
-    CONSTRAINT price_source_type_valid CHECK (source_type IN ('BUSINESS', 'PARTNER', 'COMMUNITY', 'ESTIMATED')),
     CONSTRAINT price_verification_valid CHECK (verification_status IN ('PENDING', 'VERIFIED', 'REJECTED', 'STALE')),
     CONSTRAINT price_validity_after_observation CHECK (valid_until IS NULL OR valid_until > observed_at)
 );
