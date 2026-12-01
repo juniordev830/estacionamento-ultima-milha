@@ -1,6 +1,12 @@
+# Python
 __pycache__/
 *.py[cod]
 .venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Environment and secrets
 .env
 .env.*
 !.env.example
@@ -9,3 +15,10 @@ __pycache__/
 private-data/
 exports/
 *.gps.json
+
+# Local databases and editor files
+*.sqlite3
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
