@@ -27,3 +27,29 @@ jobs:
         env:
           PYTHONPATH: apps/api/src
         run: python -m unittest discover -s apps/api/tests -v
+
+  postgis-migration:
+    name: Cidade 360 PostGIS migration
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgis:
+        image: postgis/postgis:17-3.7
+        env:
+          POSTGRES_PASSWORD: ci-disposable-only
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Apply migration and verify the schema
+        env:
+          POSTGIS_CONTAINER: ${{ job.services.postgis.id }}
+        run: |
+          docker exec "$POSTGIS_CONTAINER" psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE cidade360_ci TEMPLATE template0"
+          docker exec -i "$POSTGIS_CONTAINER" psql -X -U postgres -d cidade360_ci -v ON_ERROR_STOP=1 < infrastructure/database/migrations/0001_initial_schema.sql
+          docker exec -i "$POSTGIS_CONTAINER" psql -X -U postgres -d cidade360_ci -v ON_ERROR_STOP=1 < infrastructure/database/tests/initial_schema_smoke.sql
