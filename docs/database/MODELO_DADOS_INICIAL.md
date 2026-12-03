@@ -41,3 +41,7 @@ erDiagram
 ## Aplicação
 
 A migração `infrastructure/database/migrations/0001_initial_schema.sql` requer PostgreSQL com extensão PostGIS disponível. Ela deve ser executada em banco de desenvolvimento descartável antes de qualquer ambiente compartilhado. Não executar automaticamente em produção.
+
+### Verificação da migração
+
+O job `Cidade 360 PostGIS migration` no GitHub Actions aplica a migração em um banco descartável e vazio, criado a partir de `template0`. O teste verifica as seis tabelas, os índices espaciais GiST e uma consulta de distância com dados fictícios, revertidos ao final. A verificação não usa segredos de produção nem conecta a API ao banco.
