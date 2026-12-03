@@ -1,59 +1,94 @@
-# Estacionamento e última milha
+# Cidade 360
 
-**Navegação** · [Rodar](#rodar) · [Uso](#uso) · [Google Maps](#google-maps) · [Código e estudo](docs/ENGENHARIA_REVERSA.md)
+**Inteligência urbana. Tudo sobre sua cidade.**
 
-Compare pontos de estacionamento, com links para dirigir até lá e caminhar ao destino.
+O Cidade 360 é a evolução do projeto Estacionamento Última Milha para uma plataforma de descoberta e comparação de informações urbanas. O objetivo é ajudar moradores, turistas e viajantes a encontrar lugares, serviços, comércio, turismo, mobilidade e preços com origem e data de atualização identificadas.
 
-## Rodar
+> O produto está em fase inicial de fundação. A cobertura de dados e as funcionalidades serão entregues gradualmente; informações ainda não integradas não são simuladas como dados reais.
 
-Python 3.10 ou mais recente. Cada execução lê um JSON local e imprime outro JSON no terminal.
+## Escopo do produto
+
+- Exploração de municípios, bairros e regiões.
+- Pesquisa geográfica de estabelecimentos e pontos de interesse.
+- Categorias de comércio, alimentação, turismo, saúde e serviços.
+- Comparação de preços com fonte, unidade, moeda e data de observação.
+- Mobilidade, rotas e reaproveitamento do comparador de estacionamentos.
+- Planejamento de viagens e orçamento em fases posteriores.
+
+## Estado atual
+
+- O comparador original de estacionamentos permanece disponível no CLI (`app.py`).
+- A fundação da API FastAPI está em `apps/api/`.
+- Os schemas iniciais de cidades, lugares e observações de preço estão em `apps/api/src/cidade360/modules/`.
+- O esquema geográfico inicial está em `infrastructure/database/migrations/0001_initial_schema.sql`.
+- A migração do CLI será gradual; nenhum comportamento legado deve ser removido sem testes de caracterização.
+
+## Executar o comparador legado
+
+Requer Python 3.10 ou superior.
 
 ```bash
 python app.py exemplo.json
-python -m unittest -v
+python -m unittest discover -v
 ```
 
-## Uso
-
-Preencha os minutos de carro e de caminhada e o preço total consultado. Indique teto de gasto e de caminhada. As opções que atendem aos limites aparecem pela menor duração combinada.
-
-## Google Maps
-
-Os links seguem a documentação de [Maps URLs](https://developers.google.com/maps/documentation/urls/get-started) e abrem o app ou site sem chave. Confira no Maps a rota oferecida, a cobertura de transporte e as condições do momento. Os valores numéricos no arquivo de exemplo são demonstrações.
-
-## Estado do projeto
-
-Versão inicial funcional por linha de comando, sem interface web. Usa apenas a biblioteca padrão do Python. Os testes executam os exemplos e verificam as regras do projeto.
-
-## Exportação para planilha
-
-Use `python app.py exemplo.json --csv > relatorio.csv` para exportar as opções de estacionamento e seus percursos. O CSV usa ponto e vírgula, conserva a ordem do relatório e inclui o cabeçalho mesmo quando a seleção está vazia. O JSON continua sendo a saída padrão.
-
-Também é possível encadear a ferramenta com outro comando usando `-` como entrada. Exemplo em um terminal Bash:
+Exportação CSV:
 
 ```bash
-cat exemplo.json | python app.py -
+python app.py exemplo.json --csv > relatorio.csv
 ```
 
-O comparador aceita até 100 pontos de estacionamento por execução. Para valores iguais de tempo total e preço, o desempate é feito alfabeticamente pelo nome do ponto, tornando os resultados reproduzíveis.
+## Executar a API em desenvolvimento
 
-Arquivos e entrada padrão JSON são limitados a 1 MB (1.000.000 bytes). Entradas maiores não são processadas.
+Requer Python 3.10 ou superior.
 
+```bash
+python -m venv .venv
+# Linux/macOS: source .venv/bin/activate
+# Windows PowerShell: .venv\\Scripts\\Activate.ps1
+python -m pip install -r requirements-dev.txt
+# PowerShell:
+$env:PYTHONPATH = "apps/api/src"
+python -m uvicorn cidade360.main:app --reload
 
-## Critérios de comparação
+# Linux/macOS:
+PYTHONPATH=apps/api/src python -m uvicorn cidade360.main:app --reload
+```
 
-Informe opcionalmente `"ordenar_por": "preco"`, `"caminhada"` ou `"tempo"` no JSON. Os limites continuam obrigatórios. A saída JSON com critério explícito inclui `minutos_caminhada`; sem a propriedade, o formato anterior é preservado. O CSV mantém suas colunas e segue a ordenação escolhida.
+- Health: `http://127.0.0.1:8000/api/v1/health`
+- Metadados: `http://127.0.0.1:8000/api/v1/meta`
+- Swagger: `http://127.0.0.1:8000/api/v1/docs`
+- OpenAPI: `http://127.0.0.1:8000/api/v1/openapi.json`
 
-## Novo recurso
+A API inicial ainda não conecta ao banco de dados. Os endpoints de domínio serão implementados nas próximas fases.
 
-O filtro opcional `teto_total_min` limita a soma da duração de carro e caminhada, além dos limites anteriores de preço e caminhada.
+## Testes
 
-## Código e roteiro de estudo
+```bash
+python -m unittest discover -v
+PYTHONPATH=apps/api/src python -m unittest discover -s apps/api/tests -v
+```
 
-Que contrato deve distinguir a quilometragem de carro do tempo de caminhada? O [guia de engenharia reversa](docs/ENGENHARIA_REVERSA.md) reúne o mapa dos módulos e uma pergunta técnica baseada no projeto.
+## Documentação
+
+- [Requisitos do produto](docs/product/REQUISITOS_CIDADE_360.md)
+- [Arquitetura](docs/architecture/ARQUITETURA_CIDADE_360.md)
+- [Contratos da API](docs/api/CONTRATOS_API_V1.md)
+- [Modelo de dados](docs/database/MODELO_DADOS_INICIAL.md)
+- [Migração do estacionamento](docs/migration/MIGRACAO_ESTACIONAMENTO.md)
+- [Segurança e dados](docs/security/SEGURANCA_E_DADOS.md)
+- [Privacidade do comparador legado](docs/PRIVACIDADE_LOCALIZACAO.md)
+
+## Fontes de dados
+
+Integrações com mapas, dados públicos e fontes comerciais deverão respeitar licenças, atribuição, quotas e condições de armazenamento. Preços e disponibilidade somente serão apresentados como confirmados quando houver fonte e atualização adequadas.
+
+## Diretrizes de contribuição
+
+- Desenvolver em branches separadas.
+- Abrir pull request para `main`.
+- Manter testes antigos e novos aprovados.
+- Atualizar contratos e documentação junto das alterações.
+- Não versionar segredos, arquivos `.env` ou dados pessoais.
 
 Mantido por [João Junior](https://github.com/juniordev830).
-
-## Privacidade das rotas
-
-Consulte [tratamento de localização](docs/PRIVACIDADE_LOCALIZACAO.md) antes de usar endereços reais ou publicar relatórios.

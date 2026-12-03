@@ -1,0 +1,82 @@
+# Cidade 360 — contratos iniciais da API v1
+
+## Base URL
+
+`/api/v1`
+
+A aplicação FastAPI inicial publica OpenAPI em `/api/v1/openapi.json`, Swagger UI em `/api/v1/docs` e ReDoc em `/api/v1/redoc`.
+
+## Endpoints iniciais já implementados
+
+### `GET /api/v1/health`
+
+Verifica se o processo HTTP está ativo. Não afirma que banco, cache ou provedores externos estão disponíveis.
+
+Resposta `200`:
+
+```json
+{
+  "status": "ok",
+  "service": "cidade-360-api"
+}
+```
+
+### `GET /api/v1/meta`
+
+Retorna identificação do produto e versões.
+
+Resposta `200`:
+
+```json
+{
+  "product": "Cidade 360",
+  "version": "0.1.0",
+  "api_version": "v1"
+}
+```
+
+## Recursos planejados
+
+| Método | Recurso | Estado |
+|---|---|---|
+| GET | `/cities` | Planejado |
+| GET | `/cities/{cityId}` | Planejado |
+| GET | `/categories` | Planejado |
+| GET | `/places` | Planejado |
+| GET | `/places/{placeId}` | Planejado |
+| GET | `/products` | Planejado |
+| GET | `/prices/compare` | Planejado |
+| POST | `/routes/estimate` | Planejado |
+| POST | `/trips` | Planejado |
+| GET | `/trips/{tripId}` | Planejado |
+| POST | `/reports` | Planejado |
+
+## Regras de contrato
+
+- Listagens deverão aceitar paginação (`page`, `pageSize`) e filtros documentados.
+- `pageSize` terá limite máximo definido para evitar consultas excessivas.
+- Identificadores serão UUIDs nos recursos internos.
+- Campos de entrada e saída serão schemas distintos.
+- Erros de validação serão padronizados antes de liberar os endpoints de domínio.
+- Datas serão ISO 8601 com fuso horário explícito.
+- Valores monetários serão decimais, acompanhados de moeda e unidade.
+- O cliente não poderá definir `verification_status`; o estado de verificação será controlado pelo servidor.
+- O tipo de origem será derivado do registro `data_sources` associado, não aceito como declaração livre do cliente.
+- Coordenadas usarão latitude e longitude WGS84; a persistência usará tipos PostGIS.
+- Respostas de provedores externos serão tratadas como dados não confiáveis.
+
+## Envelope de erro planejado
+
+```json
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Os dados enviados são inválidos.",
+    "details": {}
+  }
+}
+```
+
+## Compatibilidade
+
+A API será aditiva sempre que possível. Alterações incompatíveis exigem nova versão ou período de depreciação documentado. O contrato OpenAPI será gerado e testado junto à implementação.
