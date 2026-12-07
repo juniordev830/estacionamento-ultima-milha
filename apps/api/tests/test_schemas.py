@@ -18,6 +18,13 @@ class CitySchemaTests(unittest.TestCase):
         self.assertEqual(city.state_code, "RN")
         self.assertEqual(city.country_code, "BR")
 
+    def test_ibge_code_matches_ascii_digits_required_by_database(self):
+        valid = CityCreate(name="Natal", state_code="RN", ibge_code="2408102")
+        self.assertEqual(valid.ibge_code, "2408102")
+        for code in ("２４０８１０２", "٢٤٠٨١٠٢"):
+            with self.subTest(code=code), self.assertRaises(ValidationError):
+                CityCreate(name="Natal", state_code="RN", ibge_code=code)
+
     def test_rejects_invalid_brazilian_state_code(self):
         with self.assertRaises(ValidationError):
             CityCreate(name="Natal", state_code="XX", ibge_code="2408102")

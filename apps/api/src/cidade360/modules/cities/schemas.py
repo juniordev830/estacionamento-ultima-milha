@@ -22,7 +22,7 @@ class CityCreate(BaseModel):
 
     name: str = Field(min_length=2, max_length=120)
     state_code: str = Field(min_length=2, max_length=2)
-    ibge_code: str | None = Field(default=None, pattern=r"^\d{7}$")
+    ibge_code: str | None = Field(default=None, pattern=r"^[0-9]{7}$")
     country_code: str = Field(default="BR", min_length=2, max_length=2)
     timezone: str = Field(default="America/Sao_Paulo", min_length=1, max_length=64)
 
