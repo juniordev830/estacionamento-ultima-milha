@@ -35,11 +35,22 @@ Resposta `200`:
 }
 ```
 
+### `GET /api/v1/cities`
+
+Retorna um array de `CitySummary`: `id`, `name`, `state_code`, `country_code`
+e `ibge_code` (opcional, serializado como `null` quando ausente). A lista é
+ordenada por UF e nome na colação C, com UUID para desempate. Um catálogo
+vazio retorna `200 []`. Nenhum endereço, coordenada ou dado pessoal é retornado.
+
+Se a dependência de leitura não estiver configurada ou acessível, retorna HTTP 503
+com `error.code = CITY_CATALOG_UNAVAILABLE` e uma mensagem genérica. A
+verificação de atividade em `/health` não depende do banco. A primeira
+fatia não aplica paginação, filtros nem integração com dados externos.
+
 ## Recursos planejados
 
 | Método | Recurso | Estado |
 |---|---|---|
-| GET | `/cities` | Planejado |
 | GET | `/cities/{cityId}` | Planejado |
 | GET | `/categories` | Planejado |
 | GET | `/places` | Planejado |

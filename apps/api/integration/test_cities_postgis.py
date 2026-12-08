@@ -1,0 +1,57 @@
+"""Run only with the disposable PostGIS fixture and its restricted reader role."""
+
+import os
+import unittest
+
+from fastapi.testclient import TestClient
+import psycopg
+from psycopg.conninfo import conninfo_to_dict
+
+from cidade360.main import app
+
+
+EXPECTED = [
+    {
+        "id": "00000000-0000-0000-0000-000000000004", "name": "Serra Fictícia",
+        "state_code": "PE", "country_code": "BR", "ibge_code": "9900004",
+    },
+    {
+        "id": "00000000-0000-0000-0000-000000000001", "name": "Lagoa Fictícia",
+        "state_code": "RN", "country_code": "BR", "ibge_code": None,
+    },
+    {
+        "id": "00000000-0000-0000-0000-000000000002", "name": "Lagoa Fictícia",
+        "state_code": "RN", "country_code": "BR", "ibge_code": None,
+    },
+    {
+        "id": "00000000-0000-0000-0000-000000000003", "name": "Vila Fictícia",
+        "state_code": "RN", "country_code": "BR", "ibge_code": None,
+    },
+]
+
+
+class CityCatalogPostGisTest(unittest.TestCase):
+    def test_http_catalog_and_readonly_role(self):
+        dsn = os.environ["CIDADE360_DATABASE_DSN"]
+        settings = conninfo_to_dict(dsn)
+        # Fail before opening a connection unless the dedicated disposable reader is configured.
+        self.assertEqual(set(settings), {"host", "port", "dbname", "user", "password"})
+        self.assertEqual(settings.get("host"), "127.0.0.1")
+        self.assertEqual(settings.get("dbname"), "cidade360_ci")
+        self.assertEqual(settings.get("user"), "cidade360_reader")
+        with psycopg.connect(dsn, connect_timeout=3) as connection:
+            row = connection.execute("""
+                SELECT current_user, current_database(),
+                       has_column_privilege('public.cities', 'name', 'SELECT'),
+                       has_column_privilege('public.cities', 'boundary', 'SELECT'),
+                       has_table_privilege('public.cities', 'INSERT'),
+                       has_table_privilege('public.places', 'SELECT')
+            """).fetchone()
+            self.assertEqual(row, ("cidade360_reader", "cidade360_ci", True, False, False, False))
+        phase = os.environ["CIDADE360_TEST_CATALOG"]
+        expected_by_phase = {"empty": [], "seeded": EXPECTED}
+        with TestClient(app) as client:
+            catalog = client.get("/api/v1/cities")
+            self.assertEqual(catalog.status_code, 200)
+            self.assertEqual(catalog.json(), expected_by_phase[phase])
+            self.assertEqual(client.get("/api/v1/health").status_code, 200)

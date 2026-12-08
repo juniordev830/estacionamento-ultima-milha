@@ -57,10 +57,15 @@ PYTHONPATH=apps/api/src python -m uvicorn cidade360.main:app --reload
 
 - Health: `http://127.0.0.1:8000/api/v1/health`
 - Metadados: `http://127.0.0.1:8000/api/v1/meta`
+- Catálogo: `http://127.0.0.1:8000/api/v1/cities`
 - Swagger: `http://127.0.0.1:8000/api/v1/docs`
 - OpenAPI: `http://127.0.0.1:8000/api/v1/openapi.json`
 
-A API inicial ainda não conecta ao banco de dados. Os endpoints de domínio serão implementados nas próximas fases.
+O catálogo requer um PostgreSQL/PostGIS já migrado e o DSN explícito em
+`CIDADE360_DATABASE_DSN` (variável de ambiente, nunca versione o valor).
+Use uma conta com leitura apenas nas colunas públicas de `public.cities`.
+Sem conexão, o catálogo retorna HTTP 503 e o health continua reportando
+somente a atividade do processo. A API não aplica migrações nem semeia dados.
 
 ## Testes
 

@@ -1,7 +1,14 @@
 """Aplicação HTTP inicial do Cidade 360."""
 
+import os
+
 from fastapi import APIRouter, FastAPI
+from fastapi.responses import JSONResponse
+from psycopg import Error as DatabaseError
 from pydantic import BaseModel
+
+from cidade360.modules.cities.repository import list_cities
+from cidade360.modules.cities.schemas import CitySummary
 
 API_VERSION = "v1"
 PRODUCT_VERSION = "0.1.0"
@@ -37,12 +44,37 @@ def metadata() -> MetadataResponse:
     )
 
 
+def catalog_unavailable() -> JSONResponse:
+    return JSONResponse(status_code=503, content={
+        "error": {
+            "code": "CITY_CATALOG_UNAVAILABLE",
+            "message": "Catálogo de cidades indisponível.",
+        }
+    })
+
+
+@api_router.get(
+    "/cities",
+    response_model=list[CitySummary],
+    responses={503: {"description": "Catálogo de cidades indisponível."}},
+    tags=["cities"],
+)
+def cities() -> list[CitySummary] | JSONResponse:
+    """Lista os municípios cadastrados no catálogo local."""
+    dsn = os.environ.get("CIDADE360_DATABASE_DSN", "").strip()
+    if not dsn:
+        return catalog_unavailable()
+    try:
+        return list_cities(dsn)
+    except DatabaseError:
+        return catalog_unavailable()
+
+
 app = FastAPI(
     title="Cidade 360 API",
     summary="API de inteligência urbana e descoberta de cidades.",
     description=(
-        "API central do Cidade 360. A versão inicial disponibiliza endpoints "
-        "de saúde e metadados enquanto os módulos de domínio são construídos."
+        "API central do Cidade 360: saúde, metadados e catálogo de cidades."
     ),
     version=PRODUCT_VERSION,
     openapi_url=f"/api/{API_VERSION}/openapi.json",
