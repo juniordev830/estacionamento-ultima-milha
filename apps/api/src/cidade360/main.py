@@ -1,13 +1,15 @@
 """Aplicação HTTP inicial do Cidade 360."""
 
 import os
+from typing import Annotated
+from uuid import UUID
 
-from fastapi import APIRouter, FastAPI
+from fastapi import APIRouter, FastAPI, Path
 from fastapi.responses import JSONResponse
 from psycopg import Error as DatabaseError
 from pydantic import BaseModel
 
-from cidade360.modules.cities.repository import list_cities
+from cidade360.modules.cities.repository import get_city, list_cities
 from cidade360.modules.cities.schemas import CitySummary
 
 API_VERSION = "v1"
@@ -68,6 +70,31 @@ def cities() -> list[CitySummary] | JSONResponse:
         return list_cities(dsn)
     except DatabaseError:
         return catalog_unavailable()
+
+
+@api_router.get(
+    "/cities/{cityId}",
+    response_model=CitySummary,
+    responses={
+        404: {"description": "Cidade não encontrada."},
+        503: {"description": "Catálogo de cidades indisponível."},
+    },
+    tags=["cities"],
+)
+def city_detail(city_id: Annotated[UUID, Path(alias="cityId")]) -> CitySummary | JSONResponse:
+    """Consulta um município pelo UUID, sem acessar outros dados."""
+    dsn = os.environ.get("CIDADE360_DATABASE_DSN", "").strip()
+    if not dsn:
+        return catalog_unavailable()
+    try:
+        city = get_city(dsn, city_id)
+    except DatabaseError:
+        return catalog_unavailable()
+    if city is None:
+        return JSONResponse(status_code=404, content={
+            "error": {"code": "CITY_NOT_FOUND", "message": "Cidade não encontrada."}
+        })
+    return city
 
 
 app = FastAPI(

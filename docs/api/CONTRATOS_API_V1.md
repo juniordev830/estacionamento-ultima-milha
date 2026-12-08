@@ -47,11 +47,18 @@ com `error.code = CITY_CATALOG_UNAVAILABLE` e uma mensagem genérica. A
 verificação de atividade em `/health` não depende do banco. A primeira
 fatia não aplica paginação, filtros nem integração com dados externos.
 
+### `GET /api/v1/cities/{cityId}`
+
+Consulta um UUID obtido do catálogo e retorna o mesmo `CitySummary` da lista.
+Quando o UUID é válido, mas não está no catálogo, retorna HTTP 404 com
+`error.code = CITY_NOT_FOUND`. Um valor incompatível com UUID retorna 422
+pela validação do FastAPI, sem consultar o banco. A indisponibilidade do
+catálogo retorna o mesmo HTTP 503 genérico da listagem.
+
 ## Recursos planejados
 
 | Método | Recurso | Estado |
 |---|---|---|
-| GET | `/cities/{cityId}` | Planejado |
 | GET | `/categories` | Planejado |
 | GET | `/places` | Planejado |
 | GET | `/places/{placeId}` | Planejado |

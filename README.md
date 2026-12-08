@@ -57,7 +57,7 @@ PYTHONPATH=apps/api/src python -m uvicorn cidade360.main:app --reload
 
 - Health: `http://127.0.0.1:8000/api/v1/health`
 - Metadados: `http://127.0.0.1:8000/api/v1/meta`
-- Catálogo: `http://127.0.0.1:8000/api/v1/cities`
+- Catálogo: `http://127.0.0.1:8000/api/v1/cities`; detalhe de um UUID: `/api/v1/cities/{cityId}`.
 - Swagger: `http://127.0.0.1:8000/api/v1/docs`
 - OpenAPI: `http://127.0.0.1:8000/api/v1/openapi.json`
 

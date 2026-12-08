@@ -54,4 +54,14 @@ class CityCatalogPostGisTest(unittest.TestCase):
             catalog = client.get("/api/v1/cities")
             self.assertEqual(catalog.status_code, 200)
             self.assertEqual(catalog.json(), expected_by_phase[phase])
+            known = client.get(f"/api/v1/cities/{EXPECTED[0]['id']}")
+            absent = client.get("/api/v1/cities/00000000-0000-0000-0000-000000000099")
+            invalid = client.get("/api/v1/cities/nao-e-uuid")
+            self.assertEqual(absent.status_code, 404)
+            self.assertEqual(absent.json()["error"]["code"], "CITY_NOT_FOUND")
+            self.assertEqual(invalid.status_code, 422)
+            if phase == "seeded":
+                self.assertEqual((known.status_code, known.json()), (200, EXPECTED[0]))
+            else:
+                self.assertEqual((known.status_code, known.json()), (404, absent.json()))
             self.assertEqual(client.get("/api/v1/health").status_code, 200)
