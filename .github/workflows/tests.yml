@@ -36,7 +36,7 @@ jobs:
       postgis:
         image: postgis/postgis:17-3.7
         ports:
-          - 5432/tcp
+          - "127.0.0.1::5432/tcp"
         env:
           POSTGRES_PASSWORD: ci-disposable-only
         options: >-
@@ -51,7 +51,10 @@ jobs:
       - name: Apply migration and verify the schema
         env:
           POSTGIS_CONTAINER: ${{ job.services.postgis.id }}
+          POSTGIS_PORT: ${{ job.services.postgis.ports[5432] }}
         run: |
+          test -n "$POSTGIS_PORT"
+          test "$(docker port "$POSTGIS_CONTAINER" 5432/tcp)" = "127.0.0.1:$POSTGIS_PORT"
           docker exec "$POSTGIS_CONTAINER" psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE cidade360_ci TEMPLATE template0"
           docker exec -i "$POSTGIS_CONTAINER" psql -X -U postgres -d cidade360_ci -v ON_ERROR_STOP=1 < infrastructure/database/migrations/0001_initial_schema.sql
           docker exec -i "$POSTGIS_CONTAINER" psql -X -U postgres -d cidade360_ci -v ON_ERROR_STOP=1 < infrastructure/database/tests/initial_schema_smoke.sql
