@@ -21,13 +21,14 @@ def _readonly_connection(dsn: str):
         yield connection
 
 
-def list_cities(dsn: str) -> list[CitySummary]:
+def list_cities(dsn: str, *, limit: int | None = None, offset: int = 0) -> list[CitySummary]:
     with _readonly_connection(dsn) as connection:
         records = connection.execute("""
             SELECT id, name, state_code, country_code, ibge_code
             FROM public.cities
             ORDER BY state_code COLLATE "C", name COLLATE "C", id
-        """).fetchall()
+            LIMIT %s OFFSET %s
+        """, (limit, offset)).fetchall()
     return [CitySummary.model_validate(record) for record in records]
 
 

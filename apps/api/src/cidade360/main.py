@@ -4,7 +4,7 @@ import os
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, FastAPI, Path
+from fastapi import APIRouter, FastAPI, Path, Query
 from fastapi.responses import JSONResponse
 from psycopg import Error as DatabaseError
 from pydantic import BaseModel
@@ -14,6 +14,7 @@ from cidade360.modules.cities.schemas import CitySummary
 
 API_VERSION = "v1"
 PRODUCT_VERSION = "0.1.0"
+DEFAULT_CITY_PAGE_LIMIT = 50
 
 
 class HealthResponse(BaseModel):
@@ -61,13 +62,17 @@ def catalog_unavailable() -> JSONResponse:
     responses={503: {"description": "Catálogo de cidades indisponível."}},
     tags=["cities"],
 )
-def cities() -> list[CitySummary] | JSONResponse:
-    """Lista os municípios cadastrados no catálogo local."""
+def cities(
+    limit: Annotated[int | None, Query(ge=1, le=100, description="Máximo de cidades na página.")] = None,
+    offset: Annotated[int | None, Query(ge=0, le=100_000, description="Número de cidades a pular.")] = None,
+) -> list[CitySummary] | JSONResponse:
+    """Lista municípios, com paginação opcional e ordem determinística."""
     dsn = os.environ.get("CIDADE360_DATABASE_DSN", "").strip()
     if not dsn:
         return catalog_unavailable()
     try:
-        return list_cities(dsn)
+        page_limit = DEFAULT_CITY_PAGE_LIMIT if limit is None and offset is not None else limit
+        return list_cities(dsn, limit=page_limit, offset=offset or 0)
     except DatabaseError:
         return catalog_unavailable()
 

@@ -44,8 +44,15 @@ vazio retorna `200 []`. Nenhum endereço, coordenada ou dado pessoal é retornad
 
 Se a dependência de leitura não estiver configurada ou acessível, retorna HTTP 503
 com `error.code = CITY_CATALOG_UNAVAILABLE` e uma mensagem genérica. A
-verificação de atividade em `/health` não depende do banco. A primeira
-fatia não aplica paginação, filtros nem integração com dados externos.
+verificação de atividade em `/health` não depende do banco.
+
+A paginação é opcional: `limit` aceita 1 a 100, e `offset` aceita 0 a
+100.000 (padrão zero). Informar apenas `offset` usa limite 50. Sem os dois,
+o endpoint ainda retorna a lista completa. Um valor inválido retorna 422;
+uma página que passa do fim retorna `200 []`. O formato continua um array,
+sem total ou cursor. Cada página usa uma única consulta ordenada, mas
+inserções ou alterações entre chamadas podem deslocar itens: não há snapshot
+entre páginas. Esta rota não filtra nem consulta fontes externas.
 
 ### `GET /api/v1/cities/{cityId}`
 

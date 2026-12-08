@@ -53,7 +53,18 @@ class CityCatalogPostGisTest(unittest.TestCase):
         with TestClient(app) as client:
             catalog = client.get("/api/v1/cities")
             self.assertEqual(catalog.status_code, 200)
-            self.assertEqual(catalog.json(), expected_by_phase[phase])
+            expected = expected_by_phase[phase]
+            self.assertEqual(catalog.json(), expected)
+            for query, page in (
+                ("limit=2", expected[:2]),
+                ("limit=2&offset=2", expected[2:4]),
+                ("limit=2&offset=4", []),
+                ("offset=1", expected[1:]),
+            ):
+                with self.subTest(phase=phase, query=query):
+                    result = client.get("/api/v1/cities?" + query)
+                    self.assertEqual((result.status_code, result.json()), (200, page))
+            self.assertEqual(client.get("/api/v1/cities?limit=0").status_code, 422)
             known = client.get(f"/api/v1/cities/{EXPECTED[0]['id']}")
             absent = client.get("/api/v1/cities/00000000-0000-0000-0000-000000000099")
             invalid = client.get("/api/v1/cities/nao-e-uuid")

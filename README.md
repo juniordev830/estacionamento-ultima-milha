@@ -64,6 +64,11 @@ PYTHONPATH=apps/api/src python -m uvicorn cidade360.main:app --reload
 O catálogo requer um PostgreSQL/PostGIS já migrado e o DSN explícito em
 `CIDADE360_DATABASE_DSN` (variável de ambiente, nunca versione o valor).
 Use uma conta com leitura apenas nas colunas públicas de `public.cities`.
+Para consultar uma página, use `/api/v1/cities?limit=20&offset=0`. O array
+continua com os mesmos campos e, sem esses parâmetros, a lista continua
+completa. Limites e consistência entre chamadas estão no
+[contrato da API](docs/api/CONTRATOS_API_V1.md).
+
 Sem conexão, o catálogo retorna HTTP 503 e o health continua reportando
 somente a atividade do processo. A API não aplica migrações nem semeia dados.
 
