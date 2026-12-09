@@ -4,6 +4,7 @@ from contextlib import contextmanager
 from uuid import UUID
 
 import psycopg
+from psycopg import sql
 from psycopg.rows import dict_row
 
 from .schemas import CitySummary
@@ -21,14 +22,20 @@ def _readonly_connection(dsn: str):
         yield connection
 
 
-def list_cities(dsn: str, *, limit: int | None = None, offset: int = 0) -> list[CitySummary]:
+def list_cities(
+    dsn: str, *, limit: int | None = None, offset: int = 0, state_code: str | None = None,
+) -> list[CitySummary]:
+    predicate = sql.SQL("") if state_code is None else sql.SQL("WHERE state_code = %s")
+    parameters = (limit, offset) if state_code is None else (state_code, limit, offset)
+    statement = sql.SQL("""
+        SELECT id, name, state_code, country_code, ibge_code
+        FROM public.cities
+        {predicate}
+        ORDER BY state_code COLLATE "C", name COLLATE "C", id
+        LIMIT %s OFFSET %s
+    """).format(predicate=predicate)
     with _readonly_connection(dsn) as connection:
-        records = connection.execute("""
-            SELECT id, name, state_code, country_code, ibge_code
-            FROM public.cities
-            ORDER BY state_code COLLATE "C", name COLLATE "C", id
-            LIMIT %s OFFSET %s
-        """, (limit, offset)).fetchall()
+        records = connection.execute(statement, parameters).fetchall()
     return [CitySummary.model_validate(record) for record in records]
 
 

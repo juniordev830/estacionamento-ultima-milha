@@ -105,3 +105,11 @@ catálogo retorna o mesmo HTTP 503 genérico da listagem.
 ## Compatibilidade
 
 A API será aditiva sempre que possível. Alterações incompatíveis exigem nova versão ou período de depreciação documentado. O contrato OpenAPI será gerado e testado junto à implementação.
+
+### Filtro de UF no catálogo
+
+Use `GET /api/v1/cities?state_code=RN&limit=20&offset=0`. A UF aceita
+maiúsculas ou minúsculas, sem espaços; enviar valor em branco, `null` ou
+uma sigla desconhecida retorna HTTP 422. O filtro é aplicado antes da ordenação
+e da página. Sem paginação, apenas a UF é restringida; sem UF, o catálogo
+continua completo ou paginado conforme os parâmetros anteriores.
