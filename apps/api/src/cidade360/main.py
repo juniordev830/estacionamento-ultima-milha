@@ -7,14 +7,21 @@ from uuid import UUID
 from fastapi import APIRouter, FastAPI, Path, Query
 from fastapi.responses import JSONResponse
 from psycopg import Error as DatabaseError
-from pydantic import BaseModel
+from pydantic import AfterValidator, BaseModel
 
 from cidade360.modules.cities.repository import get_city, list_cities
-from cidade360.modules.cities.schemas import CitySummary
+from cidade360.modules.cities.schemas import CityCreate, CitySummary
 
 API_VERSION = "v1"
 PRODUCT_VERSION = "0.1.0"
 DEFAULT_CITY_PAGE_LIMIT = 50
+
+
+def normalize_city_uf(value: str) -> str:
+    return CityCreate.validate_state_code(value.upper())
+
+
+CityStateCode = Annotated[str, AfterValidator(normalize_city_uf)]
 
 
 class HealthResponse(BaseModel):
@@ -65,6 +72,7 @@ def catalog_unavailable() -> JSONResponse:
 def cities(
     limit: Annotated[int | None, Query(ge=1, le=100, description="Máximo de cidades na página.")] = None,
     offset: Annotated[int | None, Query(ge=0, le=100_000, description="Número de cidades a pular.")] = None,
+    state_code: Annotated[CityStateCode | None, Query(description="Sigla da UF, sem distinção de caixa.")] = None,
 ) -> list[CitySummary] | JSONResponse:
     """Lista municípios, com paginação opcional e ordem determinística."""
     dsn = os.environ.get("CIDADE360_DATABASE_DSN", "").strip()
@@ -72,7 +80,8 @@ def cities(
         return catalog_unavailable()
     try:
         page_limit = DEFAULT_CITY_PAGE_LIMIT if limit is None and offset is not None else limit
-        return list_cities(dsn, limit=page_limit, offset=offset or 0)
+        filters = {} if state_code is None else {"state_code": state_code}
+        return list_cities(dsn, limit=page_limit, offset=offset or 0, **filters)
     except DatabaseError:
         return catalog_unavailable()
 
