@@ -21,7 +21,15 @@ def normalize_city_uf(value: str) -> str:
     return CityCreate.validate_state_code(value.upper())
 
 
+def normalize_city_name_query(value: str) -> str:
+    query = value.strip()
+    if not query or "\0" in query:
+        raise ValueError("Informe um trecho válido do nome do município.")
+    return query
+
+
 CityStateCode = Annotated[str, AfterValidator(normalize_city_uf)]
+CityNameQuery = Annotated[str, AfterValidator(normalize_city_name_query)]
 
 
 class HealthResponse(BaseModel):
@@ -73,6 +81,7 @@ def cities(
     limit: Annotated[int | None, Query(ge=1, le=100, description="Máximo de cidades na página.")] = None,
     offset: Annotated[int | None, Query(ge=0, le=100_000, description="Número de cidades a pular.")] = None,
     state_code: Annotated[CityStateCode | None, Query(description="Sigla da UF, sem distinção de caixa.")] = None,
+    q: Annotated[CityNameQuery | None, Query(max_length=100, description="Trecho literal do nome do município.")] = None,
 ) -> list[CitySummary] | JSONResponse:
     """Lista municípios, com paginação opcional e ordem determinística."""
     dsn = os.environ.get("CIDADE360_DATABASE_DSN", "").strip()
@@ -80,7 +89,11 @@ def cities(
         return catalog_unavailable()
     try:
         page_limit = DEFAULT_CITY_PAGE_LIMIT if limit is None and offset is not None else limit
-        filters = {} if state_code is None else {"state_code": state_code}
+        filters = {}
+        if state_code is not None:
+            filters["state_code"] = state_code
+        if q is not None:
+            filters["name_query"] = q
         return list_cities(dsn, limit=page_limit, offset=offset or 0, **filters)
     except DatabaseError:
         return catalog_unavailable()

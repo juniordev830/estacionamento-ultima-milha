@@ -75,6 +75,16 @@ class CityCatalogPostGisTest(unittest.TestCase):
                 with self.subTest(phase=phase, query=query):
                     response = client.get("/api/v1/cities?" + query)
                     self.assertEqual((response.status_code, response.json()), (200, page))
+            lagoa = [city for city in expected if city["name"] == "Lagoa Fictícia"]
+            for params, page in (
+                ({"q": "LAGOA"}, lagoa),
+                ({"q": "agoa", "state_code": "RN", "limit": 1, "offset": 1}, lagoa[1:2]),
+                ({"q": "Lagoa", "state_code": "PE"}, []),
+                ({"q": "%"}, []),
+            ):
+                with self.subTest(phase=phase, params=params):
+                    response = client.get("/api/v1/cities", params=params)
+                    self.assertEqual((response.status_code, response.json()), (200, page))
             self.assertEqual(client.get("/api/v1/cities?limit=0").status_code, 422)
             known = client.get(f"/api/v1/cities/{EXPECTED[0]['id']}")
             absent = client.get("/api/v1/cities/00000000-0000-0000-0000-000000000099")
