@@ -66,7 +66,10 @@ O catálogo requer um PostgreSQL/PostGIS já migrado e o DSN explícito em
 Use uma conta com leitura apenas nas colunas públicas de `public.cities`.
 Para consultar uma página, use `/api/v1/cities?limit=20&offset=0`. O array
 continua com os mesmos campos e, sem esses parâmetros, a lista continua
-completa. Limites e consistência entre chamadas estão no
+completa. Para buscar pelo nome e filtrar por UF, use
+`/api/v1/cities?q=Natal&state_code=RN&limit=20`. O termo busca um trecho literal
+do nome, ignora maiúsculas e minúsculas, mas distingue acentos.
+Limites e consistência entre chamadas estão no
 [contrato da API](docs/api/CONTRATOS_API_V1.md).
 
 Sem conexão, o catálogo retorna HTTP 503 e o health continua reportando

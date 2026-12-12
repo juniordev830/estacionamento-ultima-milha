@@ -113,3 +113,12 @@ maiúsculas ou minúsculas, sem espaços; enviar valor em branco, `null` ou
 uma sigla desconhecida retorna HTTP 422. O filtro é aplicado antes da ordenação
 e da página. Sem paginação, apenas a UF é restringida; sem UF, o catálogo
 continua completo ou paginado conforme os parâmetros anteriores.
+
+### Busca por nome do município
+
+Use `GET /api/v1/cities?q=Natal&state_code=RN&limit=20`. O parâmetro opcional
+`q` aceita até 100 caracteres, elimina espaços nas extremidades e procura um
+trecho literal do nome, sem distinção de caixa e sem remover acentos. A busca
+é aplicada antes da ordenação e da paginação e pode ser combinada com a UF.
+Um termo vazio ou inválido retorna HTTP 422; sem correspondências, HTTP 200 e
+um array vazio. O formato de resposta continua o mesmo.
