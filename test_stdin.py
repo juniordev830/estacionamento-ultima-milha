@@ -1,4 +1,5 @@
 """The piped CLI should match its existing file-based entry point."""
+import json
 from pathlib import Path
 import subprocess
 import sys
@@ -39,3 +40,21 @@ class StdinInputTest(unittest.TestCase):
                     self.assertEqual(result.returncode, 2)
                     self.assertIn(b"1 MB", result.stderr)
                     self.assertNotIn(b"Traceback", result.stderr)
+
+    def test_incomplete_option_name_does_not_emit_partial_report(self):
+        example = Path(__file__).with_name("exemplo.json")
+        data = json.loads(example.read_bytes())
+        data["opcoes"][0]["nome"] = "Opção fictícia " + chr(0xD800)
+        command = [sys.executable, str(example.with_name("app.py")), "-"]
+        for flags in ([], ["--csv"]):
+            with self.subTest(flags=flags):
+                result = subprocess.run(command + flags, input=json.dumps(data).encode(), capture_output=True)
+                self.assertEqual(result.returncode, 2)
+                self.assertEqual(result.stdout, b"")
+                self.assertIn(b"Unicode incompleto", result.stderr)
+                self.assertNotIn(b"Traceback", result.stderr)
+
+        data["opcoes"][0]["nome"] = "Opção fictícia 🚲"
+        result = subprocess.run(command + ["--csv"], input=json.dumps(data).encode(), capture_output=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(data["opcoes"][0]["nome"].encode(), result.stdout)
