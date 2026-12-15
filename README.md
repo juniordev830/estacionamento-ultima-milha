@@ -32,6 +32,9 @@ python app.py exemplo.json
 python -m unittest discover -v
 ```
 
+Antes de gerar o relatório, o programa rejeita caracteres Unicode incompletos
+nos nomes e endereços usados na saída. Acentos e emojis válidos são preservados.
+
 Exportação CSV:
 
 ```bash
