@@ -6,6 +6,35 @@ O Cidade 360 é a evolução do projeto Estacionamento Última Milha para uma pl
 
 > O produto está em fase inicial de fundação. A cobertura de dados e as funcionalidades serão entregues gradualmente; informações ainda não integradas não são simuladas como dados reais.
 
+## Mapa da arquitetura
+
+<!-- mapa-arquitetura: referencia-2026-12-17 -->
+
+O [comparador legado](app.py) e a [API Cidade 360](apps/api/src/cidade360/main.py) funcionam em separado. O catálogo consulta um PostgreSQL/PostGIS já migrado; a API não aplica migrações e o CLI não depende desse banco.
+
+```mermaid
+flowchart TD
+  subgraph MAPA["Fluxo do projeto"]
+    Input("Arquivo local<br/>exemplo.json")
+    CLI("Comparador de estacionamentos<br/>app.py")
+    Out("Relatório do comparador<br/>JSON ou CSV")
+    HTTP("Cliente HTTP<br/>API v1")
+    API("API de catálogo<br/>apps/api/src/cidade360/main.py")
+    Repo("Consultas de cidades<br/>modules/cities/repository.py")
+    DB("PostgreSQL e PostGIS<br/>public.cities")
+    Input -->|"alimenta"| CLI
+    CLI -->|"compara e emite"| Out
+    HTTP -->|"consulta"| API
+    API -->|"valida e delega a"| Repo
+    Repo -->|"lê dados de"| DB
+  end
+  classDef card fill:#f1f3ff,stroke:#8b80ad,color:#222440
+  classDef output fill:#e6f4ea,stroke:#82a993,color:#20362b
+  class Input,CLI,Out,HTTP,API,Repo card
+  class DB output
+  style MAPA fill:#e4e8fb,stroke:#9b8cba,color:#232642
+```
+
 ## Escopo do produto
 
 - Exploração de municípios, bairros e regiões.
