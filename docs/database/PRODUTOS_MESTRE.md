@@ -71,8 +71,7 @@ fallback à anterior quando expirada. Original do item e proveniência de
 cada observação permanecem no retorno. Não converte moeda ou unidade.
 
 Os endpoints legados por chave observada não foram alterados e não garantem
-equivalência semântica além da chave/unidade/moeda. O modo mestre é uma
-consulta opt-in da API; a web atual ainda usa a seleção legada. Nenhum dado
+equivalência semântica além da chave/unidade/moeda. O modo mestre é uma consulta opt-in pela API ou pelo seletor de modo na web local. A lista de definições é geral; a comparação sempre exige município e moeda. Histórico continua no modo legado. Nenhum dado
 comercial foi fornecido. Nenhuma autorização para coleta externa, licença,
 estoque ou preço atual é presumida. O modo é local e administradores
 SQL privilegiados são de confiança; não há autenticação pública, auditoria

@@ -151,3 +151,16 @@ jobs:
           export CIDADE360_PRODUCT_REGISTRATION_DSN="host=127.0.0.1 port=$POSTGIS_PORT dbname=cidade360_ci user=cidade360_product_submitter_test password=$CITY_PRODUCT_TEST_PASSWORD"
           export CIDADE360_TEST_PRODUCT_REVIEWER_DSN="host=127.0.0.1 port=$POSTGIS_PORT dbname=cidade360_ci user=cidade360_product_reviewer_test password=$CITY_PRODUCT_TEST_PASSWORD"
           python -m unittest discover -s apps/api/product_master_integration -v
+          docker exec -i "$POSTGIS_CONTAINER" psql -X -U postgres -d cidade360_ci -v ON_ERROR_STOP=1 < infrastructure/database/tests/product_master_web_fixture.sql
+          python -m uvicorn cidade360.main:app --host 127.0.0.1 --port 8765 --no-access-log > "$RUNNER_TEMP/cidade360-master-web.log" 2>&1 &
+          WEB_PID=$!
+          trap 'kill "$WEB_PID" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:8765/api/v1/ready && break
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8765/api/v1/ready
+          node apps/api/web_integration/catalog.browser.cjs --master-catalog
+          kill "$WEB_PID"
+          wait "$WEB_PID" || true
+          trap - EXIT

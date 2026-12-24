@@ -14,11 +14,29 @@ PYTHONPATH=apps/api/src python -m uvicorn cidade360.main:app --host 127.0.0.1 --
 
 Abra `http://127.0.0.1:8000/`. Escolha município, busque por nome, UF
 ou IBGE, filtre lugares por categoria e texto, abra detalhe e selecione
-produto pela combinação chave/moeda/unidade. A comparação mostra uma
+produto pela combinação chave/moeda/unidade no modo legado. A chave observada por si só não comprova equivalência semântica entre fontes. A comparação mostra uma
 observação elegível por lugar; o histórico do lugar selecionado conserva
 observações publicadas passadas, inclusive estimadas e desatualizadas
 explicitamente identificadas. A moeda e o valor decimal são exibidos
 sem conversão. Nenhum preço é inventado, garantido ou tratado como estoque.
+
+### Comparação opt-in por produto mestre
+
+Na seção 03, selecione **Produto mestre revisado** para listar definições
+ativas de nome, variante e unidade. A listagem é geral, e não informa
+disponibilidade local. Selecione a definição, confirme a moeda de três letras
+ASCII maiúsculas (BRL por padrão) e pressione **Comparar no município**.
+Somente equivalências aprovadas de fonte/chave/unidade e vigência participam
+da comparação, com a mesma moeda. O resultado ainda mostra chaves originais
+e proveniência. Não há conversão nem associação automática por nome.
+
+Mudar moeda invalida e cancela a comparação anterior. Mudar modo, município
+ou produto invalida também a seleção e resultados pertinentes; uma mudança
+de município restaura o modo legado e a moeda BRL. O histórico individual
+continua no modo legado: não é exibido um suposto histórico mestre. Catálogo
+vazio e indisponibilidade são diferentes, e nenhum caso sugere preço real.
+Os controles usam nomes visíveis, foco nativo, campos rotulados e mensagens
+de estado; não dependem de cor ou ponteiro para operar.
 
 O raio opcional só é consultado quando latitude, longitude e raio são
 informados juntos pelo operador. Use referência pública aproximada; não
@@ -81,3 +99,20 @@ Categorias hierárquicas usam o caminho de nomes (pai/subcategoria) quando
 os ancestrais estiverem carregados; não misturam categorias com dados
 comerciais. O catálogo público continua excluindo lugares e observações
 associados a fontes inativas, mesmo que submetidos por operador local.
+
+
+O terceiro cenário de navegador usa a massa fictícia de
+`product_master_fixture.sql`, depois do teste de integração de submissão,
+revisão e revogação. `product_master_web_fixture.sql` reativa exclusivamente
+essa definição e seu vínculo fictício e acrescenta um candidato pendente.
+Com API local e fixtures descartáveis, execute:
+
+```bash
+node apps/api/web_integration/catalog.browser.cjs --master-catalog
+```
+
+O cenário testa seleção acessível, variante, valores em BRL e USD separados,
+ausência de vínculo e observação expirada, moeda inválida, retorno vazio,
+HTTP 503, cancelamento de resposta anterior, mudança de modo, troca de
+município, legado preservado, sem overflow/requests externos/erros JS em
+desktop e tamanho de celular.

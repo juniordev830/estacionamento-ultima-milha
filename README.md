@@ -18,7 +18,7 @@ flowchart TD
     Input("Arquivo local<br/>exemplo.json")
     CLI("Comparador de estacionamentos<br/>app.py")
     Out("Relatório do comparador<br/>JSON ou CSV")
-    WEB("Catálogo web responsivo<br/>HTML/CSS/JS")
+    WEB("Catálogo web responsivo<br/>modo legado ou mestre · HTML/CSS/JS")
     HTTP("Cliente HTTP<br/>API v1")
     API("API e readiness<br/>apps/api/src/cidade360/main.py")
     Repo("Consultas de cidades<br/>modules/cities/repository.py")
@@ -208,8 +208,7 @@ fonte não estimada e validade futura explícita, sem prometer preço atual.
 Abra a página raiz após iniciar a API em loopback com catálogo provisionado.
 A interface consulta municípios (nome/UF/IBGE), lugares (nome/categoria/raio
 opcional com coordenadas fornecidas manualmente), detalhe e fonte do lugar,
-seleção de produto por combinação chave/moeda/unidade, comparação vigente e
-histórico publicado. Listagens são paginadas; dados vazios ou indisponíveis
+seleção de produto por combinação chave/moeda/unidade ou por definição mestre revisada, comparação vigente e histórico publicado no modo legado. Listagens são paginadas; dados vazios ou indisponíveis
 recebem aviso explícito. Preços permanecem strings decimais, sem conversão.
 A web não solicita GPS, não armazena consultas e não depende de CDNs ou serviços
 externos. Não use coordenadas pessoais; mantenha os logs de acesso HTTP
@@ -251,5 +250,4 @@ definições revisadas; `GET /api/v1/product-masters/{productId}/prices?city_id=
 compara somente equivalências aprovadas naquela unidade e moeda, a partir
 do instante de vigência explícito. Não há inferência por nome, conversão,
 preços reais, alteração de registros legados ou interface administrativa pública.
-A interface web existente permanece no modo de observações por chave exata;
-a seleção de mestres é inicialmente um recurso da API.
+Na seção de preços da web, escolha “Produto mestre revisado” no seletor de modo. A lista geral apresenta nome, variante e unidade; a comparação exige município e moeda explícitos. A seleção por chave observada permanece identificada como legado, sem presumir equivalência. Histórico permanece disponível no modo legado.

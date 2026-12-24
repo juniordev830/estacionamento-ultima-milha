@@ -68,19 +68,25 @@
     <div class="step"><span>03</span><h2 id="price-title">Consulte preços observados</h2></div>
     <p class="notice">Valores de fontes identificadas, não ofertas em tempo real. A comparação exige observações verificadas, não estimadas e ainda válidas. Não há garantia de estoque ou preço atual.</p>
     <form id="product-form" class="filters">
-      <label>Chave do produto<input id="product-query" maxlength="180" placeholder="Ex.: cafe" disabled></label>
+      <label>Modo de comparação<select id="product-mode" disabled aria-describedby="product-mode-note">
+        <option value="observed">Chave observada (legado)</option>
+        <option value="master">Produto mestre revisado</option>
+      </select></label>
+      <label id="product-query-label">Chave do produto<input id="product-query" maxlength="180" placeholder="Ex.: cafe" disabled></label>
+      <label id="master-currency-label" hidden>Moeda (3 letras)<input id="master-currency" value="BRL" maxlength="3" pattern="[A-Z]{3}" spellcheck="false" autocapitalize="characters" disabled aria-describedby="product-mode-note"></label>
       <button id="product-search" type="submit" disabled>Buscar produtos</button>
     </form>
+    <p id="product-mode-note" class="notice" role="status">Modo legado: mesma chave observada, moeda e unidade; a chave não comprova equivalência entre fontes.</p>
     <p id="products-status" role="status" class="status">Selecione um município acima.</p>
     <div id="products-list" class="cards"></div>
     <div id="products-pages" class="pages"><button type="button" data-page="-1">Anterior</button><span></span><button type="button" data-page="1">Próxima</button></div>
-    <p id="selected-product" class="selection">Selecione uma combinação de chave, moeda e unidade.</p>
+    <p id="selected-product" class="selection" role="status">Selecione uma combinação de chave, moeda e unidade.</p>
     <div class="actions"><button id="compare-button" type="button" disabled>Comparar no município</button>
       <button id="history-button" type="button" class="secondary" disabled>Histórico do lugar selecionado</button></div>
     <div class="price-results">
       <div><h3>Comparação vigente</h3><p id="compare-status" class="status" role="status"></p><div id="compare-list" class="price-list"></div>
       <div id="compare-pages" class="pages"><button type="button" data-page="-1">Anterior</button><span></span><button type="button" data-page="1">Próxima</button></div></div>
-      <div><h3>Histórico publicado</h3><p id="history-status" class="status" role="status"></p><div id="history-list" class="price-list"></div>
+      <div id="history-panel"><h3>Histórico publicado</h3><p id="history-status" class="status" role="status"></p><div id="history-list" class="price-list"></div>
       <div id="history-pages" class="pages"><button type="button" data-page="-1">Anterior</button><span></span><button type="button" data-page="1">Próxima</button></div></div>
     </div>
   </section>

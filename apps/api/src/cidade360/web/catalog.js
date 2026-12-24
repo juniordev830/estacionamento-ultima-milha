@@ -116,9 +116,32 @@ function pager(name, render) {
   }};
 }
 
+function masterMode() {
+  return byId("product-mode").value === "master";
+}
+function validMasterCurrency() {
+  return /^[A-Z]{3}$/.test(text("master-currency"));
+}
 function updatePriceActions() {
-  byId("compare-button").disabled = !(selectedCity && selectedProduct);
-  byId("history-button").disabled = !(selectedCity && selectedProduct && selectedPlace);
+  byId("compare-button").disabled = !(selectedCity && selectedProduct &&
+    (!masterMode() || validMasterCurrency()));
+  byId("history-button").disabled = masterMode() || !(selectedCity && selectedProduct && selectedPlace);
+}
+function configureProductMode() {
+  const master = masterMode();
+  byId("product-mode").disabled = !selectedCity;
+  byId("product-query-label").hidden = master;
+  byId("product-query").disabled = !selectedCity || master;
+  byId("master-currency-label").hidden = !master;
+  byId("master-currency").disabled = !selectedCity || !master;
+  byId("product-search").disabled = !selectedCity;
+  byId("product-search").textContent = master ? "Listar produtos mestres" : "Buscar produtos";
+  byId("history-button").hidden = master;
+  byId("history-panel").hidden = master;
+  status("product-mode-note", master
+    ? "Modo mestre: definição, variante e unidade revisadas; somente vínculos aprovados por fonte e vigência. O catálogo de definições é geral; compare no município e na moeda escolhidos. Histórico disponível apenas no modo legado."
+    : "Modo legado: mesma chave observada, moeda e unidade; a chave não comprova equivalência entre fontes.");
+  updatePriceActions();
 }
 
 function clearPlace() {
@@ -132,7 +155,9 @@ function clearPlace() {
 }
 function clearProduct() {
   selectedProduct = null;
-  byId("selected-product").textContent = "Selecione uma combinação de chave, moeda e unidade.";
+  byId("selected-product").textContent = masterMode()
+    ? "Selecione uma definição mestre revisada."
+    : "Selecione uma combinação de chave, moeda e unidade.";
   pages.compare.reset();
   pages.history.reset();
   updatePriceActions();
@@ -153,10 +178,10 @@ async function selectCity(city) {
   clearProduct();
   byId("selected-city").textContent = cityFields(city);
   byId("place-fields").disabled = false;
-  byId("product-query").disabled = false;
-  byId("product-search").disabled = false;
+
   byId("place-form").reset();
   byId("product-form").reset();
+  configureProductMode();
   searchPlaces();
   searchProducts();
   try {
@@ -202,9 +227,16 @@ async function selectPlace(place) {
 function selectProduct(product) {
   clearProduct();
   selectedProduct = product;
-  byId("selected-product").textContent = product.item_name + " · " + product.normalized_item_key
-    + " · " + product.currency + " / " + product.unit;
+  renderSelectedProduct();
   updatePriceActions();
+}
+function renderSelectedProduct() {
+  if (!selectedProduct) return;
+  const product = selectedProduct;
+  byId("selected-product").textContent = masterMode()
+    ? product.name + " · " + product.variant + " · " + product.product_key
+      + " · " + (validMasterCurrency() ? text("master-currency") : "moeda inválida") + " / " + product.unit
+    : product.item_name + " · " + product.normalized_item_key + " · " + product.currency + " / " + product.unit;
 }
 function priceCard(row) {
   const result = node("article", undefined, "price-row");
@@ -224,9 +256,11 @@ pages.cities = pager("cities", city => card(city.name, cityIdentity(city),
 pages.places = pager("places", place => card(place.name, place.distance_m == null
   ? place.source.name : Math.round(place.distance_m) + " m · " + place.source.name,
   "Ver detalhes", () => selectPlace(place)));
-pages.products = pager("products", product => card(product.item_name,
-  product.normalized_item_key + " · " + product.currency + " / " + product.unit,
-  "Selecionar produto", () => selectProduct(product), product.normalized_item_key + " / " + product.currency + " / " + product.unit));
+pages.products = pager("products", product => masterMode()
+  ? card(product.name, product.variant + " · " + product.product_key + " / " + product.unit,
+    "Selecionar produto mestre", () => selectProduct(product), product.variant + " / " + product.unit + " / " + product.product_key)
+  : card(product.item_name, product.normalized_item_key + " · " + product.currency + " / " + product.unit,
+    "Selecionar produto", () => selectProduct(product), product.normalized_item_key + " / " + product.currency + " / " + product.unit));
 pages.compare = pager("compare", priceCard);
 pages.history = pager("history", priceCard);
 
@@ -240,8 +274,7 @@ function searchCities() {
   clearProduct();
   byId("selected-city").textContent = "Selecione um município acima.";
   byId("place-fields").disabled = true;
-  byId("product-query").disabled = true;
-  byId("product-search").disabled = true;
+  configureProductMode();
   pages.places.reset();
   pages.products.reset("Selecione um município acima.");
   pages.cities.search("cities", {q:text("city-query"), state_code:text("city-uf"), ibge_code:text("city-ibge")});
@@ -305,7 +338,11 @@ function searchPlaces() {
 function searchProducts() {
   if (!selectedCity) return;
   clearProduct();
-  pages.products.search("products", {city_id:selectedCity.id, q:text("product-query")});
+  if (masterMode()) {
+    pages.products.search("product-masters", {});
+  } else {
+    pages.products.search("products", {city_id:selectedCity.id, q:text("product-query")});
+  }
 }
 function priceParams() {
   return {item_key:selectedProduct.normalized_item_key, currency:selectedProduct.currency, unit:selectedProduct.unit};
@@ -313,13 +350,30 @@ function priceParams() {
 byId("city-form").addEventListener("submit", event => { event.preventDefault(); searchCities(); });
 byId("place-form").addEventListener("submit", event => { event.preventDefault(); searchPlaces(); });
 byId("product-form").addEventListener("submit", event => { event.preventDefault(); searchProducts(); });
+byId("product-mode").addEventListener("change", () => {
+  clearProduct();
+  configureProductMode();
+  searchProducts();
+});
+byId("master-currency").addEventListener("input", () => {
+  pages.compare.reset();
+  if (!validMasterCurrency()) status("compare-status", "Informe uma moeda com três letras ASCII maiúsculas.", true);
+  renderSelectedProduct();
+  updatePriceActions();
+});
 byId("more-categories").addEventListener("click", loadCategories);
 byId("clear-geo").addEventListener("click", () => { clearGeo(); searchPlaces(); });
 byId("compare-button").addEventListener("click", () => {
-  if (selectedCity && selectedProduct) pages.compare.search("prices/compare", {city_id:selectedCity.id, ...priceParams()});
+  if (!(selectedCity && selectedProduct)) return;
+  if (masterMode()) {
+    if (validMasterCurrency()) pages.compare.search("product-masters/" + encodeURIComponent(selectedProduct.id) + "/prices",
+      {city_id:selectedCity.id, currency:text("master-currency")});
+  } else {
+    pages.compare.search("prices/compare", {city_id:selectedCity.id, ...priceParams()});
+  }
 });
 byId("history-button").addEventListener("click", () => {
-  if (selectedPlace && selectedProduct) pages.history.search("places/" + encodeURIComponent(selectedPlace.id) + "/prices", priceParams());
+  if (!masterMode() && selectedPlace && selectedProduct) pages.history.search("places/" + encodeURIComponent(selectedPlace.id) + "/prices", priceParams());
 });
 searchCities();
 loadCategories();
