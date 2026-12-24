@@ -167,11 +167,134 @@ async function verifyPilotViewport(browser, viewport, label) {
   await context.close();
 }
 
+async function verifyMasterViewport(browser, viewport, label) {
+  const context = await browser.newContext({viewport});
+  const page = await context.newPage();
+  const external = [], errors = [], requests = [];
+  page.on("request", request => {
+    if (!request.url().startsWith(base + "/")) external.push(request.url());
+    requests.push(request.url());
+  });
+  page.on("pageerror", error => errors.push(String(error)));
+  await page.goto(base);
+  await page.locator("#city-query").fill("Cidade mestre fictícia");
+  await page.getByRole("button", {name:"Buscar cidades"}).click();
+  await status(page,"cities-status","1 resultado");
+  await page.locator("#cities-list .card button").click();
+  await status(page,"places-status","3 resultado");
+  await status(page,"product-mode-note","Modo legado");
+  assert.equal(await page.locator("#product-mode").inputValue(),"observed");
+  const mode = page.getByLabel("Modo de comparação");
+  await mode.selectOption("master");
+  await status(page,"products-status","1 resultado");
+  await status(page,"product-mode-note","Modo mestre");
+  assert.match(await page.locator("#products-list").innerText(), /200 mL sem adicionais/);
+  assert.doesNotMatch(await page.locator("#products-list").innerText(), /Mestre pendente/);
+  assert.equal(await page.locator("#history-panel").isVisible(), false);
+  assert.equal(await page.locator("#history-button").isVisible(), false);
+  assert.equal(await page.locator("#product-query").isVisible(), false);
+  await page.getByRole("button",{name:/Selecionar produto mestre:/}).click();
+  await status(page,"selected-product","BRL / unidade");
+  const compare = page.getByRole("button",{name:"Comparar no município"});
+  await compare.click();
+  await status(page,"compare-status","2 resultado");
+  assert.deepEqual(await page.locator("#compare-list .price-amount").allTextContents(),
+    ["BRL 4.90 / unidade","BRL 5.10 / unidade"]);
+  const rows = await page.locator("#compare-list").innerText();
+  assert.match(rows,/Segunda fonte fictícia/);
+  assert.match(rows,/cafe-a/);
+  assert.doesNotMatch(rows,/Fonte sem equivalência/);
+  assert.doesNotMatch(rows,/Lugar preço vencido/);
+
+  const currency = page.getByLabel("Moeda (3 letras)");
+  await currency.fill("US");
+  await status(page,"compare-status","três letras");
+  assert.equal(await compare.isDisabled(),true);
+  assert.equal(await page.locator("#compare-list .price-row").count(),0);
+  await currency.fill("USD");
+  await compare.click();
+  await status(page,"compare-status","1 resultado");
+  assert.deepEqual(await page.locator("#compare-list .price-amount").allTextContents(),["USD 0.10 / unidade"]);
+  await currency.fill("EUR");
+  await compare.click();
+  await status(page,"compare-status","Nenhum resultado");
+  assert.equal(await page.locator("#compare-list .price-row").count(),0);
+
+  // Transport failure is distinct from empty data; existing rows are cleared.
+  await page.route("**/api/v1/product-masters/*/prices?*",route =>
+    route.fulfill({status:503,json:{error:{code:"FIXTURE"}}}));
+  await compare.click();
+  await status(page,"compare-status","Catálogo indisponível");
+  assert.equal(await page.locator("#compare-list .price-row").count(),0);
+  await page.unroute("**/api/v1/product-masters/*/prices?*");
+
+  // Delay a valid comparison; changing currency must invalidate the in-flight result.
+  let release, started;
+  const pending = new Promise(resolve => { started=resolve; });
+  const delay = new Promise(resolve => { release=resolve; });
+  await page.route("**/api/v1/product-masters/*/prices?*",async route => {
+    const response=await route.fetch();
+    started();
+    await delay;
+    try { await route.fulfill({response}); } catch (error) {
+      // The client cancelled this request; no stale result may render.
+      if (!/aborted|closed|interception|Invalid InterceptionId/i.test(String(error))) throw error;
+    }
+  });
+  await currency.fill("BRL");
+  await compare.click();
+  await pending;
+  await currency.fill("USD");
+  release();
+  await page.unrouteAll({behavior:"wait"});
+  assert.equal(await page.locator("#compare-list .price-row").count(),0);
+  await status(page,"selected-product","USD / unidade");
+  await compare.click();
+  await status(page,"compare-status","1 resultado");
+  assert.deepEqual(await page.locator("#compare-list .price-amount").allTextContents(),["USD 0.10 / unidade"]);
+
+  // Changing mode clears results, restores legacy history and uses legacy endpoint.
+  await mode.selectOption("observed");
+  await status(page,"product-mode-note","Modo legado");
+  assert.equal(await page.locator("#compare-list .price-row").count(),0);
+  assert.equal(await page.locator("#history-panel").isVisible(),true);
+  await page.locator("#product-query").fill("cafe");
+  await page.getByRole("button",{name:"Buscar produtos"}).click();
+  await status(page,"products-status","4 resultado");
+  await page.locator("#products-list .card").filter({hasText:"cafe · BRL / unidade"}).locator("button").click();
+  await compare.click();
+  await status(page,"compare-status","2 resultado");
+  assert.deepEqual(await page.locator("#compare-list .price-amount").allTextContents(),["BRL 4.90 / unidade","BRL 5.90 / unidade"]);
+  await mode.selectOption("master");
+  await status(page,"products-status","1 resultado");
+  await page.getByRole("button",{name:/Selecionar produto mestre:/}).click();
+  await page.locator("#city-query").fill("Serra Fictícia");
+  await page.getByRole("button",{name:"Buscar cidades"}).click();
+  await status(page,"cities-status","1 resultado");
+  assert.equal(await compare.isDisabled(),true);
+  await page.locator("#cities-list .card button").click();
+  assert.equal(await mode.inputValue(),"observed");
+  await mode.selectOption("master");
+  await status(page,"products-status","1 resultado");
+  await page.getByRole("button",{name:/Selecionar produto mestre:/}).click();
+  await compare.click();
+  await status(page,"compare-status","Nenhum resultado");
+  assert.equal(await page.locator("#compare-list .price-row").count(),0);
+  assert.ok(requests.some(url=>url.includes("/api/v1/product-masters/") && url.includes("currency=USD")));
+  assert.ok(requests.some(url=>url.includes("/api/v1/prices/compare?")));
+  await noOverflow(page);
+  assert.deepEqual(external,[]);
+  assert.deepEqual(errors,[]);
+  console.log(label+": reviewed master, variant, exact municipality/currency, empty, error, stale response cancellation, legacy mode and no external requests verified");
+  await context.close();
+}
+
 (async () => {
   const browser = await chromium.launch({executablePath:process.env.CIDADE360_CHROMIUM_PATH,
     headless:true, args:["--no-sandbox", "--disable-dev-shm-usage"]});
   try {
-    const verify = process.argv.includes("--pilot-catalog") ? verifyPilotViewport : verifyViewport;
+    const verify = process.argv.includes("--master-catalog") ? verifyMasterViewport
+      : process.argv.includes("--pilot-catalog") ? verifyPilotViewport : verifyViewport;
     await verify(browser, {width:1366,height:900}, "desktop");
     await verify(browser, {width:390,height:844}, "mobile");
   } finally { await browser.close(); }
