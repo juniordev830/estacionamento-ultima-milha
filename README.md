@@ -27,6 +27,7 @@ flowchart TD
     Submit("Operador local<br/>cidade360.register_place")
     SubmitPrice("Operador local de preços<br/>cidade360.register_price")
     IBGE("Importador local de municípios<br/>cidade360.import_ibge")
+    Taxonomy("Operadores locais<br/>cidade360.provision_catalog")
     DB("PostgreSQL e PostGIS<br/>cities, categories, places, data_sources, price_observations")
     Input -->|"alimenta"| CLI
     CLI -->|"compara e emite"| Out
@@ -39,12 +40,13 @@ flowchart TD
     Submit -->|"insere candidato pendente"| DB
     SubmitPrice -->|"insere observação pendente"| DB
     IBGE -->|"insere códigos novos + proveniência"| DB
+    Taxonomy -->|"taxonomia piloto e fontes inativas"| DB
     API -->|"valida e delega a"| Prices
     Prices -->|"compara mesma moeda e unidade"| DB
   end
   classDef card fill:#f1f3ff,stroke:#8b80ad,color:#222440
   classDef output fill:#e6f4ea,stroke:#82a993,color:#20362b
-  class Input,CLI,Out,WEB,HTTP,API,Repo,Places,Prices,Submit,SubmitPrice,IBGE card
+  class Input,CLI,Out,WEB,HTTP,API,Repo,Places,Prices,Submit,SubmitPrice,IBGE,Taxonomy card
   class DB output
   style MAPA fill:#e4e8fb,stroke:#9b8cba,color:#232642
   linkStyle default stroke:#51466e,stroke-width:2px
@@ -64,9 +66,9 @@ flowchart TD
 - O comparador original de estacionamentos permanece disponível no CLI (`app.py`).
 - A fundação da API FastAPI está em `apps/api/`: saúde, prontidão, metadados, catálogo municipal e detalhe, com filtros de nome, UF e código IBGE.
 - O catálogo requer dados provisionados em PostgreSQL/PostGIS. A CLI de importação municipal aceita snapshots oficiais IBGE Localidades conferidos pelo operador, sem consultar a rede automaticamente; não há conectores automáticos ou fornecimento de lugares/preços reais.
-- Listagem de categorias, busca municipal de lugares com fonte, texto e raio PostGIS, detalhe público do lugar e comparação de observações de preço disponíveis. Seleção de produtos observados e histórico de preços também disponíveis. Cadastro administrativo local de candidatos a lugares, mediante revisão independente. Submissão administrativa local de observações monetárias pendentes, mediante revisão independente. Interface web responsiva local de cidades, lugares, filtros geográficos manuais e preço observado. Cadastro mestre de produtos/serviços, provisionamento de categorias e lugares/preços reais, fluxo completo de moderação e clientes móveis permanecem pendências.
+- Listagem de categorias, busca municipal de lugares com fonte, texto e raio PostGIS, detalhe público do lugar e comparação de observações de preço disponíveis. Seleção de produtos observados e histórico de preços também disponíveis. Cadastro administrativo local de candidatos a lugares, mediante revisão independente. Submissão administrativa local de observações monetárias pendentes, mediante revisão independente. Interface web responsiva local de cidades, lugares, filtros geográficos manuais e preço observado. Taxonomia piloto própria de 21 categorias e submissão explícita de fontes inativas até revisão independente. Cadastro mestre de produtos/serviços, provisionamento de lugares/preços reais com direitos confirmados, fluxo completo de moderação e clientes móveis permanecem pendências.
 - Os schemas iniciais de cidades, lugares e observações de preço estão em `apps/api/src/cidade360/modules/`.
-- O esquema geográfico inicial está em `infrastructure/database/migrations/0001_initial_schema.sql`; a migração 0002 registra proveniência municipal e permite fuso desconhecido nos novos municípios importados. Aplique ambas em sequência no banco local, sem modificar dados existentes.
+- O esquema geográfico inicial está em `infrastructure/database/migrations/0001_initial_schema.sql`; a migração 0002 registra proveniência municipal e permite fuso desconhecido nos novos municípios importados. A migração 0003 acrescenta chave e revisão cadastral de fontes e torna novas fontes inativas por padrão, preservando registros anteriores. Aplique as três em sequência no banco local, sem modificar registros existentes.
 - A migração do CLI será gradual; nenhum comportamento legado deve ser removido sem testes de caracterização.
 
 ## Executar o comparador legado
@@ -224,3 +226,14 @@ privilégio. Não altera cidades existentes, não infere fuso, coordenadas,
 limites municipais ou dados comerciais. A data declarada da coleta e o hash
 ficam associados aos novos municípios; a API expõe proveniência separadamente.
 O arquivo de dados oficial não acompanha o repositório.
+
+### Provisionar categorias-piloto e cadastrar fontes
+
+O [guia de taxonomia e fontes](docs/database/PROVISIONAMENTO_CATALOGO.md)
+explica como validar e aplicar a taxonomia própria (7 categorias-raiz,
+14 subcategorias) com uma identidade local exclusiva e sem sobrescrever
+registros existentes. Outra identidade submete metadados de fontes
+explicitamente (tipo, atribuição, URL e termos/licença quando informados).
+Novas fontes permanecem inativas até revisão por operador independente;
+a existência de URL não constitui aprovação de direitos. O catálogo de
+lugares e preços não recebe dados comerciais reais automaticamente.

@@ -6,8 +6,8 @@ fluxo de titularidade empresarial ou moderação pronta para produção.
 
 ## Preparação
 
-1. Em banco local selecionado explicitamente, aplique a migração 0001 e provisione
-   municípios, categorias e fontes autorizadas. O catálogo não vem com dados reais.
+1. Em banco local selecionado explicitamente, aplique as migrações 0001–0003 em sequência e provisione
+   municípios, categorias e fontes autorizadas. Veja [taxonomia piloto e revisão de fontes](PROVISIONAMENTO_CATALOGO.md). O catálogo não vem com dados reais.
 2. Como administrador, aplique `infrastructure/database/register_places_role.sql`
    uma vez (funções PostgreSQL são compartilhadas pelo cluster). Crie uma
    identidade LOGIN exclusiva de submissão com senha local fornecida pelo operador
