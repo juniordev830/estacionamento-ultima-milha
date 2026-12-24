@@ -226,3 +226,12 @@ LEGACY ou IBGE_SIMPLIFIED, código, URL, versão da API, hash e instantes
 quando presentes. Não retorna coordenadas/vértices. 404 para UUID ausente;
 503 para banco/migração/permissão indisponível. A malha simplificada é uma
 referência cartográfica, não definição legal de divisas.
+
+### Proveniência de lugares importados
+
+`GET /api/v1/places/{placeId}/import-provenance` usa o mesmo filtro público
+do detalhe. Retorna ID do lugar, URL e versão de dataset, licença,
+atribuição, hash original declarado, hash do pacote normalizado,
+coleta e importação. Campos nulos representam origem não importada.
+Não retorna ID de origem nem hash de registro. 404 para candidato pendente,
+ausente ou não publicado; 503 para banco indisponível.

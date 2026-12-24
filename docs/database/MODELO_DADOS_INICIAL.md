@@ -82,3 +82,11 @@ SRID 4326 por código e UUID municipal consistentes, com fonte, versão,
 SHA-256, coleta e importação. Limites manuais continuam prioritários;
 não existem sobrescrita automática nem inferência de geometria ausente.
 Veja [limites municipais](LIMITES_IBGE.md).
+
+### Migração 0006: proveniência de instituições públicas
+
+`public_place_imports` registra proveniência de primeira importação por
+lugar, garantindo associação à identidade fonte/ID original, licença,
+atribuição, versão, hashes e instantes. Não altera lugares anteriores,
+não publica candidatos e não expõe identificadores do provedor no HTTP.
+Veja [importação de lugares públicos](IMPORTACAO_LUGARES_PUBLICOS.md).

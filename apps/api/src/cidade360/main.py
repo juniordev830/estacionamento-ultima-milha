@@ -12,8 +12,8 @@ from pydantic import AfterValidator, AwareDatetime, BaseModel, BeforeValidator
 
 from cidade360.modules.cities.repository import get_boundary_provenance, get_city, get_city_provenance, list_cities
 from cidade360.modules.cities.schemas import BoundaryProvenance, CityCreate, CityProvenance, CitySummary
-from cidade360.modules.places.repository import get_place, list_categories, list_places
-from cidade360.modules.places.schemas import CategorySummary, PlaceSummary
+from cidade360.modules.places.repository import get_place, get_place_import_provenance, list_categories, list_places
+from cidade360.modules.places.schemas import CategorySummary, PlaceSummary, PlaceImportProvenance
 
 from cidade360.modules.pricing.repository import compare_prices, list_products, price_history, list_product_masters, compare_product_master
 from cidade360.modules.pricing.schemas import PriceComparison, ProductSummary, ProductMaster
@@ -247,6 +247,22 @@ def place_detail(place_id: Annotated[UUID, Path(alias="placeId")]):
     if result is None:
         return JSONResponse(status_code=404, content={
             "error": {"code": "PLACE_NOT_FOUND", "message": "Lugar não encontrado."}
+        })
+    return result
+
+
+@api_router.get("/places/{placeId}/import-provenance", response_model=PlaceImportProvenance, tags=["places"])
+def place_import_provenance(place_id: Annotated[UUID, Path(alias="placeId")]):
+    dsn = os.environ.get("CIDADE360_DATABASE_DSN", "").strip()
+    if not dsn:
+        return place_catalog_unavailable()
+    try:
+        result = get_place_import_provenance(dsn,place_id)
+    except DatabaseError:
+        return place_catalog_unavailable()
+    if result is None:
+        return JSONResponse(status_code=404, content={
+            "error": {"code":"PLACE_NOT_FOUND", "message":"Lugar não encontrado."}
         })
     return result
 

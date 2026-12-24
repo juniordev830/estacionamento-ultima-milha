@@ -58,3 +58,15 @@ class PlaceSummary(BaseModel):
     last_verified_at: datetime | None
     updated_at: datetime
     source: SourceSummary
+
+
+class PlaceImportProvenance(BaseModel):
+    place_id: UUID
+    dataset_url: str | None
+    dataset_version: str | None
+    license_url: str | None
+    attribution: str | None
+    upstream_sha256: str | None
+    payload_sha256: str | None
+    retrieved_at: datetime | None
+    imported_at: datetime | None
