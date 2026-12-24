@@ -7,7 +7,7 @@
 
 O repositório começou como uma ferramenta Python de linha de comando para comparar estacionamentos e gerar rotas. A evolução para Cidade 360 deve preservar esse comportamento enquanto introduz domínios de cidades, lugares, categorias, preços e planejamento.
 
-## 2. Visão lógica
+## 2. Visão lógica prevista (alvo, não implementação integral)
 
 ```mermaid
 flowchart TD
@@ -132,3 +132,15 @@ infrastructure/
 ```
 
 A estrutura será introduzida gradualmente; não mover todos os arquivos legados em uma única alteração.
+
+## Implementação incremental: catálogo web local
+
+A fatia atual usa ativos HTML/CSS e JavaScript explícitos em
+`apps/api/src/cidade360/web/`, servidos pela própria FastAPI via
+`web_catalog.py`. Consulta somente a API v1 na mesma origem, com credencial
+leitora mantida no servidor. Não adiciona npm/runtime frontend ou CDN; React,
+React Native e o compartilhamento de componentes da ADR-006 seguem como
+evolução possível quando as necessidades justificarem a migração. A etapa web
+responsiva local cobre cidades, lugares, detalhe, filtro espacial manual e
+preços observados. Não há login, integração externa ou publicação. O
+[guia](CATALOGO_WEB_LOCAL.md) identifica limites e testes.

@@ -17,6 +17,7 @@ from cidade360.modules.places.schemas import CategorySummary, PlaceSummary
 
 from cidade360.modules.pricing.repository import compare_prices, list_products, price_history
 from cidade360.modules.pricing.schemas import PriceComparison, ProductSummary
+from cidade360.web_catalog import router as web_catalog_router
 
 API_VERSION = "v1"
 PRODUCT_VERSION = "0.1.0"
@@ -310,3 +311,5 @@ async def do_not_cache_places(request: Request, call_next):
 
 
 app.include_router(api_router)
+
+app.include_router(web_catalog_router)

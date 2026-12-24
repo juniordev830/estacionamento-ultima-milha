@@ -79,6 +79,24 @@ jobs:
           CIDADE360_TEST_CATALOG=empty python -m unittest discover -s apps/api/integration -v
           docker exec -i "$POSTGIS_CONTAINER" psql -X -U postgres -d cidade360_ci -v ON_ERROR_STOP=1 < infrastructure/database/tests/cities_api_fixture.sql
           CIDADE360_TEST_CATALOG=seeded python -m unittest discover -s apps/api/integration -v
+          # Browser smoke uses the same disposable fixtures before write tests.
+          docker exec -i "$POSTGIS_CONTAINER" psql -X -U postgres -d cidade360_ci -v ON_ERROR_STOP=1 < infrastructure/database/tests/web_catalog_fixture.sql
+          npm install --prefix "$RUNNER_TEMP/cidade360-browser" --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.62.1
+          export CIDADE360_PLAYWRIGHT_MODULE="$RUNNER_TEMP/cidade360-browser/node_modules/playwright-core"
+          export CIDADE360_CHROMIUM_PATH="$(command -v google-chrome || command -v chromium)"
+          test -x "$CIDADE360_CHROMIUM_PATH"
+          python -m uvicorn cidade360.main:app --host 127.0.0.1 --port 8765 --no-access-log > "$RUNNER_TEMP/cidade360-web.log" 2>&1 &
+          WEB_PID=$!
+          trap 'kill "$WEB_PID" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:8765/api/v1/ready && break
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8765/api/v1/ready
+          node apps/api/web_integration/catalog.browser.cjs
+          kill "$WEB_PID"
+          wait "$WEB_PID" || true
+          trap - EXIT
           docker exec -i "$POSTGIS_CONTAINER" psql -X -U postgres -d cidade360_ci -v ON_ERROR_STOP=1 < infrastructure/database/register_places_role.sql
           docker exec -i "$POSTGIS_CONTAINER" psql -X -U postgres -d cidade360_ci -v ON_ERROR_STOP=1 -v writer_password="$CITY_REGISTRATION_TEST_PASSWORD" -v reviewer_password="$CITY_REVIEWER_TEST_PASSWORD" < infrastructure/database/tests/place_registration_fixture.sql
           export CIDADE360_REGISTRATION_DSN="host=127.0.0.1 port=$POSTGIS_PORT dbname=cidade360_ci user=cidade360_submitter_test password=$CITY_REGISTRATION_TEST_PASSWORD"
