@@ -4,13 +4,15 @@ import os
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, FastAPI, Path, Query
+from fastapi import APIRouter, FastAPI, Path, Query, HTTPException, Request
 from fastapi.responses import JSONResponse
 from psycopg import Error as DatabaseError
 from pydantic import AfterValidator, BaseModel
 
 from cidade360.modules.cities.repository import get_city, list_cities
 from cidade360.modules.cities.schemas import CityCreate, CitySummary
+from cidade360.modules.places.repository import list_categories, list_places
+from cidade360.modules.places.schemas import CategorySummary, PlaceSummary
 
 API_VERSION = "v1"
 PRODUCT_VERSION = "0.1.0"
@@ -144,15 +146,65 @@ def city_detail(city_id: Annotated[UUID, Path(alias="cityId")]) -> CitySummary |
     return city
 
 
+def place_catalog_unavailable() -> JSONResponse:
+    return JSONResponse(status_code=503, content={
+        "error": {"code": "PLACE_CATALOG_UNAVAILABLE", "message": "Catálogo de lugares indisponível."}
+    })
+
+
+@api_router.get("/categories", response_model=list[CategorySummary], tags=["places"])
+def categories(limit: Annotated[int, Query(ge=1, le=100)] = 50,
+               offset: Annotated[int, Query(ge=0, le=100_000)] = 0):
+    dsn = os.environ.get("CIDADE360_DATABASE_DSN", "").strip()
+    if not dsn:
+        return place_catalog_unavailable()
+    try:
+        return list_categories(dsn, limit=limit, offset=offset)
+    except DatabaseError:
+        return place_catalog_unavailable()
+
+
+@api_router.get("/places", response_model=list[PlaceSummary], tags=["places"])
+def places(
+    city_id: UUID,
+    category_id: UUID | None = None,
+    q: Annotated[CityNameQuery | None, Query(max_length=100)] = None,
+    latitude: Annotated[float | None, Query(ge=-90, le=90, allow_inf_nan=False)] = None,
+    longitude: Annotated[float | None, Query(ge=-180, le=180, allow_inf_nan=False)] = None,
+    radius_m: Annotated[int | None, Query(ge=1, le=50_000)] = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    offset: Annotated[int, Query(ge=0, le=100_000)] = 0,
+):
+    if sum(value is not None for value in (latitude, longitude, radius_m)) not in (0, 3):
+        raise HTTPException(status_code=422, detail="Informe latitude, longitude e radius_m em conjunto.")
+    dsn = os.environ.get("CIDADE360_DATABASE_DSN", "").strip()
+    if not dsn:
+        return place_catalog_unavailable()
+    try:
+        return list_places(dsn, city_id=city_id, category_id=category_id, q=q,
+                           latitude=latitude, longitude=longitude, radius_m=radius_m,
+                           limit=limit, offset=offset)
+    except DatabaseError:
+        return place_catalog_unavailable()
+
+
 app = FastAPI(
     title="Cidade 360 API",
     summary="API de inteligência urbana e descoberta de cidades.",
     description=(
-        "API central do Cidade 360: saúde, metadados e catálogo de cidades."
+        "API central do Cidade 360: saúde, metadados, cidades, categorias e lugares."
     ),
     version=PRODUCT_VERSION,
     openapi_url=f"/api/{API_VERSION}/openapi.json",
     docs_url=f"/api/{API_VERSION}/docs",
     redoc_url=f"/api/{API_VERSION}/redoc",
 )
+@app.middleware("http")
+async def do_not_cache_places(request: Request, call_next):
+    response = await call_next(request)
+    if request.url.path.rstrip("/") == f"/api/{API_VERSION}/places":
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
+
 app.include_router(api_router)
