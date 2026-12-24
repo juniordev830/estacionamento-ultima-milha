@@ -180,7 +180,10 @@ texto, paginação e latitude/longitude/raio em metros. Apenas lugares ativos
 com categoria e fonte ativas aparecem. Consulte os
 [contratos da API](docs/api/CONTRATOS_API_V1.md) para filtros e permissões.
 Para teste de localização, execute Uvicorn com `--no-access-log` e
-evite registrar URLs de busca em intermediários. Exemplos são fictícios;
+evite registrar URLs de busca em intermediários. Erros de validação HTTP 422
+identificam o campo e o tipo de falha, sem repetir a entrada rejeitada;
+recebem `Cache-Control: no-store`. Isso não apaga URLs de logs, histórico
+do navegador ou ferramentas externas. Exemplos são fictícios;
 não há catálogo real provisionado nem consulta a serviços externos.
 
 ### Consultar preços observados

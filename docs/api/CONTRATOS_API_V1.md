@@ -1,5 +1,16 @@
 # Cidade 360 — contratos iniciais da API v1
 
+## Privacidade dos erros de validação
+
+Erros de validação de parâmetros HTTP retornam 422 com lista `detail`,
+preservando `loc` (campo), `type` (tipo de falha) e mensagem genérica
+`Entrada inválida.`. Não incluem os valores rejeitados (`input`), contexto
+(`ctx`) nem texto de exceções. A resposta recebe `Cache-Control: no-store`,
+inclusive para rotas de cidades. Erros de combinação entre campos conservam
+as mensagens estáticas do contrato. Isso não impede que URLs com dados
+pessoais sejam capturadas pelo cliente ou infraestrutura; mantenha logs de
+acesso desativados e use somente valores fictícios nos testes.
+
 ## Base URL
 
 `/api/v1`
