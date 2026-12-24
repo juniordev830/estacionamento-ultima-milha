@@ -10,8 +10,8 @@ from fastapi.responses import JSONResponse
 from psycopg import Error as DatabaseError
 from pydantic import AfterValidator, AwareDatetime, BaseModel, BeforeValidator
 
-from cidade360.modules.cities.repository import get_city, get_city_provenance, list_cities
-from cidade360.modules.cities.schemas import CityCreate, CityProvenance, CitySummary
+from cidade360.modules.cities.repository import get_boundary_provenance, get_city, get_city_provenance, list_cities
+from cidade360.modules.cities.schemas import BoundaryProvenance, CityCreate, CityProvenance, CitySummary
 from cidade360.modules.places.repository import get_place, list_categories, list_places
 from cidade360.modules.places.schemas import CategorySummary, PlaceSummary
 
@@ -168,6 +168,22 @@ def city_provenance(city_id: Annotated[UUID, Path(alias="cityId")]):
         return catalog_unavailable()
     try:
         result = get_city_provenance(dsn, city_id)
+    except DatabaseError:
+        return catalog_unavailable()
+    if result is None:
+        return JSONResponse(status_code=404, content={
+            "error": {"code": "CITY_NOT_FOUND", "message": "Cidade não encontrada."}
+        })
+    return result
+
+
+@api_router.get("/cities/{cityId}/boundary-provenance", response_model=BoundaryProvenance, tags=["cities"])
+def boundary_provenance(city_id: Annotated[UUID, Path(alias="cityId")]):
+    dsn = os.environ.get("CIDADE360_DATABASE_DSN", "").strip()
+    if not dsn:
+        return catalog_unavailable()
+    try:
+        result = get_boundary_provenance(dsn, city_id)
     except DatabaseError:
         return catalog_unavailable()
     if result is None:

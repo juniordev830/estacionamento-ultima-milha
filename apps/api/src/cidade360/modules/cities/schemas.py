@@ -1,6 +1,7 @@
 """Contratos de entrada e saída para cidades brasileiras."""
 
 from datetime import datetime
+from typing import Literal
 from typing import ClassVar
 from uuid import UUID
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -79,5 +80,16 @@ class CityProvenance(BaseModel):
     source_url: str | None
     payload_sha256: str | None
     record_count: int | None
+    retrieved_at: datetime | None
+    imported_at: datetime | None
+
+
+class BoundaryProvenance(BaseModel):
+    city_id: UUID
+    status: Literal["UNKNOWN", "LEGACY", "IBGE_SIMPLIFIED"]
+    ibge_code: str | None
+    source_url: str | None
+    source_version: str | None
+    payload_sha256: str | None
     retrieved_at: datetime | None
     imported_at: datetime | None

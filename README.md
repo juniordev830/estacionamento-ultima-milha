@@ -28,6 +28,7 @@ flowchart TD
     SubmitPrice("Operador local de preços<br/>cidade360.register_price")
     IBGE("Importador local de municípios<br/>cidade360.import_ibge")
     Taxonomy("Operadores locais<br/>cidade360.provision_catalog")
+    Boundary("Importador local de limites<br/>cidade360.import_boundary")
     Master("Operador local de produtos<br/>cidade360.provision_products")
     DB("PostgreSQL e PostGIS<br/>cidades, lugares, fontes, produtos e observações")
     Input -->|"alimenta"| CLI
@@ -42,13 +43,14 @@ flowchart TD
     SubmitPrice -->|"insere observação pendente"| DB
     IBGE -->|"insere códigos novos + proveniência"| DB
     Taxonomy -->|"taxonomia piloto e fontes inativas"| DB
+    Boundary -->|"insere limite simplificado com proveniência"| DB
     Master -->|"insere definições e equivalências pendentes"| DB
     API -->|"valida e delega a"| Prices
     Prices -->|"compara moeda, unidade e equivalência revisada quando solicitada"| DB
   end
   classDef card fill:#f1f3ff,stroke:#8b80ad,color:#222440
   classDef output fill:#e6f4ea,stroke:#82a993,color:#20362b
-  class Input,CLI,Out,WEB,HTTP,API,Repo,Places,Prices,Submit,SubmitPrice,IBGE,Taxonomy,Master card
+  class Input,CLI,Out,WEB,HTTP,API,Repo,Places,Prices,Submit,SubmitPrice,IBGE,Taxonomy,Master,Boundary card
   class DB output
   style MAPA fill:#e4e8fb,stroke:#9b8cba,color:#232642
   linkStyle default stroke:#51466e,stroke-width:2px
@@ -70,7 +72,7 @@ flowchart TD
 - O catálogo requer dados provisionados em PostgreSQL/PostGIS. A CLI de importação municipal aceita snapshots oficiais IBGE Localidades conferidos pelo operador, sem consultar a rede automaticamente; não há conectores automáticos ou fornecimento de lugares/preços reais.
 - Listagem de categorias, busca municipal de lugares com fonte, texto e raio PostGIS, detalhe público do lugar e comparação de observações de preço disponíveis. Seleção de produtos observados e histórico de preços também disponíveis. Cadastro administrativo local de candidatos a lugares, mediante revisão independente. Submissão administrativa local de observações monetárias pendentes, mediante revisão independente. Interface web responsiva local de cidades, lugares, filtros geográficos manuais e preço observado. Taxonomia piloto própria de 21 categorias e submissão explícita de fontes inativas até revisão independente. Cadastro mestre local de produtos/serviços e equivalências explícitas por fonte mediante revisão independente. Provisionamento de lugares/preços reais com direitos confirmados, fluxo completo de moderação e clientes móveis permanecem pendências.
 - Os schemas iniciais de cidades, lugares e observações de preço estão em `apps/api/src/cidade360/modules/`.
-- O esquema geográfico inicial está em `infrastructure/database/migrations/0001_initial_schema.sql`; a migração 0002 registra proveniência municipal e permite fuso desconhecido nos novos municípios importados. A migração 0003 acrescenta chave e revisão cadastral de fontes e torna novas fontes inativas por padrão, preservando registros anteriores. A migração 0004 adiciona definições mestre e equivalências por fonte. Aplique as quatro em sequência no banco local, sem modificar registros existentes.
+- O esquema geográfico inicial está em `infrastructure/database/migrations/0001_initial_schema.sql`; a migração 0002 registra proveniência municipal e permite fuso desconhecido nos novos municípios importados. A migração 0003 acrescenta chave e revisão cadastral de fontes e torna novas fontes inativas por padrão, preservando registros anteriores. A migração 0004 adiciona definições mestre e equivalências por fonte. A migração 0005 conserva snapshots municipais simplificados separados dos limites legados. Aplique as cinco em sequência no banco local, sem modificar registros existentes.
 - A migração do CLI será gradual; nenhum comportamento legado deve ser removido sem testes de caracterização.
 
 ## Executar o comparador legado
@@ -251,3 +253,14 @@ compara somente equivalências aprovadas naquela unidade e moeda, a partir
 do instante de vigência explícito. Não há inferência por nome, conversão,
 preços reais, alteração de registros legados ou interface administrativa pública.
 Na seção de preços da web, escolha “Produto mestre revisado” no seletor de modo. A lista geral apresenta nome, variante e unidade; a comparação exige município e moeda explícitos. A seleção por chave observada permanece identificada como legado, sem presumir equivalência. Histórico permanece disponível no modo legado.
+
+
+### Limites municipais
+
+O [guia de limites IBGE](docs/database/LIMITES_IBGE.md) explica a importação
+offline de uma feição GeoJSON de código municipal conferido, com SHA-256,
+versão da API, instante de coleta e validação PostGIS. O cadastro local de
+lugares consulta o limite disponível sem sobrescrever os limites legados.
+A API distingue limite desconhecido, legado e snapshot simplificado, sem
+expor geometria. O limite simplificado não substitui divisa jurídica ou
+garantia de precisão; não se distribui a geometria oficial no repositório.
