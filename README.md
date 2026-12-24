@@ -277,7 +277,5 @@ O [guia de importação de lugares públicos](docs/database/IMPORTACAO_LUGARES_P
 descreve a ingestão local de pacotes normalizados, com fonte pública e
 licença revisadas, geofence obrigatória, hashes, proveniência e aprovação
 individual. Repetições preservam os lugares; conflitos e dados inválidos
-desfazem o lote. Não há adaptador de fonte real nem lugares reais incluídos:
-a pesquisa SEMURB/CNES não confirmou licença específica de redistribuição,
-e os testes usam exclusivamente instituições fictícias. O projeto não
+desfazem o lote. Não há adaptador automático nem lugares reais distribuídos. A pesquisa SEMURB/CNES não confirmou licença específica de redistribuição. Um candidato Wikidata CC0 foi validado em banco descartável, sem publicação; as verificações automatizadas usam instituições fictícias. O projeto não
 está pronto para comercialização ou distribuição externa.
