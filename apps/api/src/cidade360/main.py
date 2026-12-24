@@ -1,21 +1,22 @@
 """Aplicação HTTP inicial do Cidade 360."""
 
 import os
+import re
 from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, FastAPI, Path, Query, HTTPException, Request
 from fastapi.responses import JSONResponse
 from psycopg import Error as DatabaseError
-from pydantic import AfterValidator, BaseModel
+from pydantic import AfterValidator, AwareDatetime, BaseModel, BeforeValidator
 
 from cidade360.modules.cities.repository import get_city, list_cities
 from cidade360.modules.cities.schemas import CityCreate, CitySummary
 from cidade360.modules.places.repository import get_place, list_categories, list_places
 from cidade360.modules.places.schemas import CategorySummary, PlaceSummary
 
-from cidade360.modules.pricing.repository import compare_prices
-from cidade360.modules.pricing.schemas import PriceComparison
+from cidade360.modules.pricing.repository import compare_prices, list_products, price_history
+from cidade360.modules.pricing.schemas import PriceComparison, ProductSummary
 
 API_VERSION = "v1"
 PRODUCT_VERSION = "0.1.0"
@@ -31,6 +32,15 @@ def normalize_city_name_query(value: str) -> str:
     if not query or "\0" in query:
         raise ValueError("Informe um trecho válido do nome do município.")
     return query
+
+
+def require_iso_time(value: object) -> object:
+    if not isinstance(value, str) or not re.search(r"(?:Z|[+-][0-9]{2}:[0-9]{2})$", value):
+        raise ValueError("Informe instante ISO 8601 com fuso explícito.")
+    return value
+
+
+ObservationTime = Annotated[AwareDatetime, BeforeValidator(require_iso_time)]
 
 
 CityStateCode = Annotated[str, AfterValidator(normalize_city_uf)]
@@ -228,6 +238,55 @@ def prices_compare(
     })
 
 
+def price_catalog_unavailable():
+    return JSONResponse(status_code=503, content={
+        "error": {"code": "PRICE_CATALOG_UNAVAILABLE", "message": "Catálogo de preços indisponível."}
+    })
+
+
+@api_router.get("/products", response_model=list[ProductSummary], tags=["pricing"])
+def products(
+    city_id: UUID,
+    q: Annotated[CityNameQuery | None, Query(max_length=180)] = None,
+    unit: Annotated[CityNameQuery | None, Query(max_length=40)] = None,
+    currency: Annotated[str | None, Query(pattern=r"^[A-Z]{3}$", min_length=3, max_length=3)] = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    offset: Annotated[int, Query(ge=0, le=100_000)] = 0,
+):
+    dsn = os.environ.get("CIDADE360_DATABASE_DSN", "").strip()
+    try:
+        if dsn:
+            return list_products(dsn, city_id=city_id, q=q, unit=unit, currency=currency,
+                                 limit=limit, offset=offset)
+    except DatabaseError:
+        pass
+    return price_catalog_unavailable()
+
+
+@api_router.get("/places/{placeId}/prices", response_model=list[PriceComparison], tags=["pricing"])
+def place_prices(
+    place_id: Annotated[UUID, Path(alias="placeId")],
+    item_key: Annotated[CityNameQuery, Query(max_length=180)],
+    unit: Annotated[CityNameQuery, Query(max_length=40)],
+    currency: Annotated[str, Query(pattern=r"^[A-Z]{3}$", min_length=3, max_length=3)],
+    observed_from: ObservationTime | None = None,
+    observed_before: ObservationTime | None = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    offset: Annotated[int, Query(ge=0, le=100_000)] = 0,
+):
+    if observed_from is not None and observed_before is not None and observed_from >= observed_before:
+        raise HTTPException(status_code=422, detail="O início deve anteceder o fim do período.")
+    dsn = os.environ.get("CIDADE360_DATABASE_DSN", "").strip()
+    try:
+        if dsn:
+            return price_history(dsn, place_id=place_id, item_key=item_key, unit=unit,
+                                 currency=currency, observed_from=observed_from,
+                                 observed_before=observed_before, limit=limit, offset=offset)
+    except DatabaseError:
+        pass
+    return price_catalog_unavailable()
+
+
 app = FastAPI(
     title="Cidade 360 API",
     summary="API de inteligência urbana e descoberta de cidades.",
@@ -244,7 +303,8 @@ async def do_not_cache_places(request: Request, call_next):
     response = await call_next(request)
     if (request.url.path.rstrip("/") == f"/api/{API_VERSION}/places"
             or request.url.path.startswith(f"/api/{API_VERSION}/places/")
-            or request.url.path.rstrip("/") == f"/api/{API_VERSION}/prices/compare"):
+            or request.url.path.rstrip("/") in (f"/api/{API_VERSION}/prices/compare",
+                                               f"/api/{API_VERSION}/products")):
         response.headers["Cache-Control"] = "no-store"
     return response
 

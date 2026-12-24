@@ -92,3 +92,12 @@ class PriceComparison(PriceObservationRead):
     place_name: str
     normalized_item_key: str
     source: SourceSummary
+
+
+class ProductSummary(BaseModel):
+    """Selectable observation group, not a canonical product registration."""
+
+    normalized_item_key: str
+    item_name: str
+    currency: str
+    unit: str

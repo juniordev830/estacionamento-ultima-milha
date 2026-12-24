@@ -22,7 +22,7 @@ flowchart TD
     API("API e readiness<br/>apps/api/src/cidade360/main.py")
     Repo("Consultas de cidades<br/>modules/cities/repository.py")
     Places("Consultas de categorias e lugares<br/>modules/places/repository.py")
-    Prices("Comparação de preços observados<br/>modules/pricing/repository.py")
+    Prices("Seleção, histórico e comparação de preços<br/>modules/pricing/repository.py")
     DB("PostgreSQL e PostGIS<br/>cities, categories, places, data_sources, price_observations")
     Input -->|"alimenta"| CLI
     CLI -->|"compara e emite"| Out
@@ -56,7 +56,7 @@ flowchart TD
 - O comparador original de estacionamentos permanece disponível no CLI (`app.py`).
 - A fundação da API FastAPI está em `apps/api/`: saúde, prontidão, metadados, catálogo municipal e detalhe, com filtros de nome, UF e código IBGE.
 - O catálogo requer dados provisionados em PostgreSQL/PostGIS; não há integração com fontes reais nesta versão.
-- Listagem de categorias, busca municipal de lugares com fonte, texto e raio PostGIS, detalhe público do lugar e comparação de observações de preço disponíveis. Cadastro, histórico de preços, produtos e interface web permanecem pendências.
+- Listagem de categorias, busca municipal de lugares com fonte, texto e raio PostGIS, detalhe público do lugar e comparação de observações de preço disponíveis. Seleção de produtos observados e histórico de preços também disponíveis. Cadastro de produtos/serviços e lugares, importação de dados e interface web permanecem pendências.
 - Os schemas iniciais de cidades, lugares e observações de preço estão em `apps/api/src/cidade360/modules/`.
 - O esquema geográfico inicial está em `infrastructure/database/migrations/0001_initial_schema.sql`.
 - A migração do CLI será gradual; nenhum comportamento legado deve ser removido sem testes de caracterização.
@@ -169,3 +169,5 @@ não há catálogo real provisionado nem consulta a serviços externos.
 ### Consultar preços observados
 
 O endpoint `GET /api/v1/prices/compare` exige `city_id`, `item_key` normalizada, `unit` e `currency` (três letras ASCII maiúsculas). Compara apenas a última observação verificada elegível por lugar, com validade explícita futura; não reutiliza preço mais antigo se essa observação expirou ou não possui validade. Ordena por valor decimal, sem conversão entre moedas ou unidades. A fonte e o instante de observação acompanham cada resultado; não há garantia de preço ou estoque atual. Consulte o [contrato](docs/api/CONTRATOS_API_V1.md).
+
+A seleção `GET /api/v1/products?city_id=<UUID>` deriva chaves de itens/unidades/moedas das observações locais publicadas, sem alegar catálogo mestre de produtos. `GET /api/v1/places/{placeId}/prices` consulta histórico por chave, unidade e moeda, com período opcional e paginação; inclui observações expiradas, desatualizadas ou estimadas identificadas pelo estado e origem, não preços atuais garantidos.

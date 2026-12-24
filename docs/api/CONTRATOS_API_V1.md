@@ -77,8 +77,9 @@ catálogo retorna o mesmo HTTP 503 genérico da listagem.
 | GET | `/categories` | Implementado |
 | GET | `/places` | Implementado |
 | GET | `/places/{placeId}` | Implementado |
-| GET | `/products` | Planejado |
+| GET | `/products` | Implementado (seleção de observações) |
 | GET | `/prices/compare` | Implementado |
+| GET | `/places/{placeId}/prices` | Implementado |
 | POST | `/routes/estimate` | Planejado |
 | POST | `/trips` | Planejado |
 | GET | `/trips/{tripId}` | Planejado |
@@ -179,3 +180,10 @@ a identificadores privados do provedor, descrição interna, metadados privados 
 - `GET /api/v1/prices/compare?city_id=<UUID>&item_key=cafe&unit=unidade&currency=BRL`: comparação local, por chave normalizada exata, unidade e moeda exatas, sem conversão implícita. Valores monetários decimais são serializados como strings. Retorna fonte, atribuição/licença/termos, observação, validade e status. Somente lugar/categoria/fontes ativos, observações verificadas não futuras e fontes não estimadas.
 
 Escolhe a observação verificada mais recente elegível por lugar (desempate UUID); se sua validade está ausente ou expirada, o lugar é omitido, sem fallback a preço mais antigo. Ordena por valor, nome e UUID antes de paginar (`limit` 1–100, padrão 50; `offset` 0–100000). Catálogo vazio retorna 200 []. Moeda inválida, chave/unidade em branco e paginação inválida retornam 422. Banco indisponível retorna 503 `PRICE_CATALOG_UNAVAILABLE`. Não afirma atualidade do preço ou disponibilidade de estoque; a comparação depende do catálogo local e da validade registrada. Ambos retornam no-store, inclusive erros tratados. O leitor tem apenas SELECT nas colunas necessárias de observações, sem acesso a created_at nem permissão de escrita. Não consulta provedores externos.
+
+### Seleção de produtos observados e histórico
+
+- `GET /api/v1/products?city_id=<UUID>`: lista combinações reais de chave normalizada, moeda e unidade em observações publicadas no catálogo local (não um cadastro mestre de produtos). Nome do item corresponde à observação publicada mais recente daquela combinação, com desempate UUID. Filtros opcionais: `q` busca trecho literal da chave normalizada, sem distinção de caixa; `unit` e `currency` são exatos. Ordem chave, moeda e unidade; não apresenta valores, não garante que exista preço comparável vigente.
+- `GET /api/v1/places/{placeId}/prices?item_key=cafe&unit=unidade&currency=BRL`: histórico de uma série, sem misturar moeda/unidade. Ordenação por instante de observação descendente e UUID. `observed_from` (inclusivo) e `observed_before` (exclusivo) opcionais, com fuso horário; início deve ser anterior ao fim. Cada linha contém valor decimal como string, identificação do lugar, moeda/unidade, observação/validade, fonte/atribuição/licença/termos e estado. Status VERIFIED ou STALE e fonte ESTIMATED podem aparecer; não os trate como confirmação de preço atual. Entradas pendentes/rejeitadas, observações futuras e lugares/categorias/fontes inativas não são expostos.
+
+Ambos aceitam limite 1–100 (padrão 50) e offset 0–100000; catálogo vazio ou lugar inexistente/inativo retorna 200 []; filtros inválidos retornam 422; falha de leitura retorna 503 PRICE_CATALOG_UNAVAILABLE. No-store inclusive erros tratados; sem escrita, consulta de provedores ou mudança na política de comparação vigente.

@@ -33,3 +33,13 @@ INSERT INTO price_observations(place_id,source_id,item_name,normalized_item_key,
 ('30000000-0000-0000-0000-000000000004','20000000-0000-0000-0000-000000000001','Café fictício','cafe',0.10,'BRL','unidade','VERIFIED',now()-interval '1 hour',now()+interval '1 day'),
 ('30000000-0000-0000-0000-000000000007','20000000-0000-0000-0000-000000000001','Café fictício','cafe',0.10,'BRL','unidade','VERIFIED',now()-interval '3 hours',now()+interval '1 day'),
 ('30000000-0000-0000-0000-000000000007','20000000-0000-0000-0000-000000000001','Café fictício','cafe',0.20,'BRL','unidade','VERIFIED',now()-interval '2 hours',now()-interval '1 hour');
+
+-- Historical and estimated fixtures; neither changes current verified comparisons.
+INSERT INTO data_sources(id,name,source_type,attribution,is_active) VALUES
+('20000000-0000-0000-0000-000000000003','Estimativa fictícia','ESTIMATED','Apenas fixture',true);
+INSERT INTO price_observations(place_id,source_id,item_name,normalized_item_key,amount,currency,unit,verification_status,observed_at,valid_until) VALUES
+('30000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001','Café fictício','cafe',3.00,'BRL','unidade','STALE',now()-interval '5 hours',now()-interval '3 hours'),
+('30000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000003','Café estimado','cafe',2.00,'BRL','unidade','VERIFIED',now()-interval '4 hours',now()+interval '1 day'),
+('30000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001','Não publicado','oculto',1.00,'BRL','unidade','PENDING',now()-interval '1 hour',now()+interval '1 day'),
+('30000000-0000-0000-0000-000000000004','20000000-0000-0000-0000-000000000001','Lugar pendente','pendente',1.00,'BRL','unidade','VERIFIED',now()-interval '1 hour',now()+interval '1 day'),
+('30000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001','Observação futura','futuro',1.00,'BRL','unidade','VERIFIED',now()+interval '1 hour',now()+interval '1 day');
