@@ -67,6 +67,8 @@ jobs:
           POSTGIS_CONTAINER: ${{ job.services.postgis.id }}
           POSTGIS_PORT: ${{ job.services.postgis.ports[5432] }}
           CITY_READER_TEST_PASSWORD: ci-disposable-reader
+          CITY_REGISTRATION_TEST_PASSWORD: ci-disposable-submitter
+          CITY_REVIEWER_TEST_PASSWORD: ci-disposable-reviewer
           PYTHONPATH: apps/api/src
         run: |
           python -m pip install -r requirements-dev.txt
@@ -75,3 +77,8 @@ jobs:
           CIDADE360_TEST_CATALOG=empty python -m unittest discover -s apps/api/integration -v
           docker exec -i "$POSTGIS_CONTAINER" psql -X -U postgres -d cidade360_ci -v ON_ERROR_STOP=1 < infrastructure/database/tests/cities_api_fixture.sql
           CIDADE360_TEST_CATALOG=seeded python -m unittest discover -s apps/api/integration -v
+          docker exec -i "$POSTGIS_CONTAINER" psql -X -U postgres -d cidade360_ci -v ON_ERROR_STOP=1 < infrastructure/database/register_places_role.sql
+          docker exec -i "$POSTGIS_CONTAINER" psql -X -U postgres -d cidade360_ci -v ON_ERROR_STOP=1 -v writer_password="$CITY_REGISTRATION_TEST_PASSWORD" -v reviewer_password="$CITY_REVIEWER_TEST_PASSWORD" < infrastructure/database/tests/place_registration_fixture.sql
+          export CIDADE360_REGISTRATION_DSN="host=127.0.0.1 port=$POSTGIS_PORT dbname=cidade360_ci user=cidade360_submitter_test password=$CITY_REGISTRATION_TEST_PASSWORD"
+          export CIDADE360_TEST_REVIEWER_DSN="host=127.0.0.1 port=$POSTGIS_PORT dbname=cidade360_ci user=cidade360_reviewer_test password=$CITY_REVIEWER_TEST_PASSWORD"
+          python -m unittest discover -s apps/api/registration_integration -v
