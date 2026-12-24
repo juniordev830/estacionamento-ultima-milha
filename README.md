@@ -19,7 +19,7 @@ flowchart TD
     CLI("Comparador de estacionamentos<br/>app.py")
     Out("Relatório do comparador<br/>JSON ou CSV")
     HTTP("Cliente HTTP<br/>API v1")
-    API("API de catálogo<br/>apps/api/src/cidade360/main.py")
+    API("API e readiness<br/>apps/api/src/cidade360/main.py")
     Repo("Consultas de cidades<br/>modules/cities/repository.py")
     DB("PostgreSQL e PostGIS<br/>public.cities")
     Input -->|"alimenta"| CLI
@@ -33,6 +33,7 @@ flowchart TD
   class Input,CLI,Out,HTTP,API,Repo card
   class DB output
   style MAPA fill:#e4e8fb,stroke:#9b8cba,color:#232642
+  linkStyle default stroke:#51466e,stroke-width:2px
 ```
 
 ## Escopo do produto
@@ -88,6 +89,7 @@ PYTHONPATH=apps/api/src python -m uvicorn cidade360.main:app --reload
 ```
 
 - Health: `http://127.0.0.1:8000/api/v1/health`
+- Readiness: `http://127.0.0.1:8000/api/v1/ready` (consulta limitada de leitura ao catálogo)
 - Metadados: `http://127.0.0.1:8000/api/v1/meta`
 - Catálogo: `http://127.0.0.1:8000/api/v1/cities`; detalhe de um UUID: `/api/v1/cities/{cityId}`.
 - Swagger: `http://127.0.0.1:8000/api/v1/docs`
@@ -105,7 +107,9 @@ Limites e consistência entre chamadas estão no
 [contrato da API](docs/api/CONTRATOS_API_V1.md).
 
 Sem conexão, o catálogo retorna HTTP 503 e o health continua reportando
-somente a atividade do processo. A API não aplica migrações nem semeia dados.
+somente a atividade do processo. O readiness retorna 200 se o catálogo puder
+ser lido (mesmo vazio) ou 503 se não estiver disponível, sem retornar dados
+de cidades ou detalhes da conexão. A API não aplica migrações nem semeia dados.
 
 ## Testes
 

@@ -72,6 +72,23 @@ def catalog_unavailable() -> JSONResponse:
 
 
 @api_router.get(
+    "/ready", response_model=HealthResponse,
+    responses={503: {"description": "Catálogo de cidades indisponível."}},
+    tags=["system"],
+)
+def readiness() -> HealthResponse | JSONResponse:
+    """Verifica a leitura do catálogo, sem retornar os registros."""
+    dsn = os.environ.get("CIDADE360_DATABASE_DSN", "").strip()
+    if not dsn:
+        return catalog_unavailable()
+    try:
+        list_cities(dsn, limit=1, offset=0)
+    except DatabaseError:
+        return catalog_unavailable()
+    return HealthResponse(status="ready", service="cidade-360-api")
+
+
+@api_router.get(
     "/cities",
     response_model=list[CitySummary],
     responses={503: {"description": "Catálogo de cidades indisponível."}},

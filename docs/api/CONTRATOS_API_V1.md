@@ -21,6 +21,14 @@ Resposta `200`:
 }
 ```
 
+### `GET /api/v1/ready`
+
+Verifica a consulta de leitura ao catálogo (até um registro; vazio é válido).
+HTTP 200: `{"status":"ready","service":"cidade-360-api"}`. Ausência de DSN
+ou falha de banco: HTTP 503 com o mesmo objeto `CITY_CATALOG_UNAVAILABLE`
+do catálogo, sem detalhes da conexão. Não altera dados. A rota health
+continua verificando somente o processo HTTP.
+
 ### `GET /api/v1/meta`
 
 Retorna identificação do produto e versões.

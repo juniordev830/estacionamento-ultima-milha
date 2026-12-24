@@ -51,6 +51,8 @@ class CityCatalogPostGisTest(unittest.TestCase):
         phase = os.environ["CIDADE360_TEST_CATALOG"]
         expected_by_phase = {"empty": [], "seeded": EXPECTED}
         with TestClient(app) as client:
+            ready = client.get("/api/v1/ready")
+            self.assertEqual((ready.status_code, ready.json()), (200, {"status": "ready", "service": "cidade-360-api"}))
             catalog = client.get("/api/v1/cities")
             self.assertEqual(catalog.status_code, 200)
             expected = expected_by_phase[phase]
