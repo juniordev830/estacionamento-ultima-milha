@@ -74,3 +74,11 @@ A FK composta evita divergência de unidade entre vínculo e mestre. A chave
 neutra é única; cada trio fonte/chave/unidade é único, sem remapeamento
 automático. Observações legadas permanecem inalteradas. Consulte
 [produto mestre](PRODUTOS_MESTRE.md).
+
+### Migração 0005: limite municipal simplificado
+
+A tabela `municipal_boundaries` armazena uma geometria MultiPolygon
+SRID 4326 por código e UUID municipal consistentes, com fonte, versão,
+SHA-256, coleta e importação. Limites manuais continuam prioritários;
+não existem sobrescrita automática nem inferência de geometria ausente.
+Veja [limites municipais](LIMITES_IBGE.md).

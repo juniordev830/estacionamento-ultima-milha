@@ -1,0 +1,80 @@
+# Limites municipais simplificados — importação local
+
+A [documentação oficial da API de Malhas v3](https://servicodados.ibge.gov.br/api/docs/malhas?versao=3)
+descreve malhas **simplificadas** e os parâmetros de qualidade e formato.
+A fonte é distinta da [Malha Municipal Digital anual](https://www.ibge.gov.br/geociencias/organizacao-do-territorio/malhas-territoriais/15774-malhas.html),
+que utiliza SIRGAS 2000 e tem documentação técnica própria. O endpoint
+consultado não forneceu a edição anual de referência; a versão gravada é
+API v3 e qualidade máxima, **não** um ano presumido.
+
+O [manual de acesso a dados geoespaciais](https://www.ibge.gov.br/geociencias/informacoes-ambientais/geomorfologia/15826-manual-tecnico-em-geociencias.html?edicao=25622)
+trata de atribuição para os dados utilizados naquele manual. Isso não é
+uma licença específica da API de Malhas. Não foi confirmada autorização
+de redistribuição comercial deste GeoJSON; mantenha a atribuição IBGE,
+confira os termos aplicáveis e não publique a geometria sem autorização.
+O download de teste não acompanha o repositório. A
+[nota metodológica do IBGE](https://www.ibge.gov.br/biblioteca/visualizacao/livros/liv102152.pdf)
+explica que a representação cartográfica não substitui a definição legal
+das divisas. O filtro evita coordenadas evidentemente fora da malha
+disponível; não serve como comprovação jurídica nem garante precisão junto
+às bordas da geometria simplificada.
+
+## Procedimento local
+
+1. Aplique as migrações 0001–0005. Execute
+   `infrastructure/database/import_boundary_role.sql` uma vez. Um DBA cria
+   login restrito membro de `cidade360_boundary_importer`. Não use
+   superusuário. Configure `CIDADE360_BOUNDARY_IMPORT_DSN` com host
+   127.0.0.1, banco e usuário explícitos, sem versionar credenciais.
+   O script também atualiza permissões do grupo de submissão de lugares
+   já existente; o script novo de cadastro de lugares inclui a mesma concessão.
+2. Comprove o código municipal existente, fonte e permissão de uso.
+   Obtenha explicitamente o GeoJSON da API pública (exemplo Natal/RN,
+   código 2408102; somente quando autorizado):
+   [URL fonte](https://servicodados.ibge.gov.br/api/v3/malhas/municipios/2408102?formato=application/vnd.geo%2Bjson&qualidade=maxima).
+   Registre o instante de coleta com fuso.
+3. Valide localmente, sem rede:
+
+```bash
+PYTHONPATH=apps/api/src python -m cidade360.import_boundary --ibge-code 2408102 --validate < limite.geojson
+```
+
+   A validação sintática informa hash SHA-256 e total de vértices; não afirma
+   validade topológica sem PostGIS. A entrada exige uma única feição
+   FeatureCollection com `properties.codarea` correspondente ao código,
+   Polygon ou MultiPolygon, anéis fechados, lon/lat bidimensionais finitos,
+   envelope amplo do Brasil (-75 a -25, -35 a 6; não uma geofence em si),
+   sem CRS alternativo, até 8 MB e 200 mil vértices. A conversão Polygon
+   para MultiPolygon preserva os vértices; não simplifica, repara ou reprojeta.
+4. Após revisar a origem, aplique explicitamente com hash e data:
+
+```bash
+PYTHONPATH=apps/api/src python -m cidade360.import_boundary --ibge-code 2408102 --apply --expected-sha256 HASH_CONFERIDO --retrieved-at INSTANTE_ISO_COM_FUSO < limite.geojson
+```
+
+   A transação local verifica município existente e UF coerente com o código,
+   SRID 4326, validade e área positiva. Guarda provedor, código, versão API,
+   coleta declarada, hash exato e importação. Repetição idêntica mantém o
+   registro e a data original; conflito exige revisão manual. Não sobrescreve
+   limites legados nem cria municípios, não atualiza fontes comerciais, não
+   inventa fuso, coordenadas ou edição anual. O hash e código demonstram
+   consistência, não autenticidade criptográfica do provedor: confirme o
+   arquivo diretamente na origem. O operador SQL privilegiado é de confiança.
+   Não há atualização automática ou rede no script.
+5. Consulte `GET /api/v1/cities/{cityId}/boundary-provenance`:
+   `UNKNOWN` (ausente), `LEGACY` (geometria existente sem proveniência
+   nova), `IBGE_SIMPLIFIED` (snapshot importado). Não expõe vértices.
+   O cadastro local de lugares prefere o limite legado, senão o snapshot;
+   `ST_Covers` rejeita fora e aceita pontos na borda. Sem limite, o cadastro
+   mantém indicação explícita de verificação municipal não efetuada.
+   Não retrovalida lugares anteriores nem permite alterar a aprovação.
+
+## Evidência de acesso local (24/12/2026)
+
+O endpoint oficial retornou uma FeatureCollection para Natal (2408102),
+com uma feição Polygon e 150 vértices. Coleta: 11:04:10 UTC;
+3.269 bytes; SHA-256
+`a425a55565e003acfc90e3c8e76cdf87f36a56222a93bcf59e80a896d6b39e3e`.
+A versão anual não consta do resultado. A fonte do arquivo é o endpoint
+acima, não a massa de testes. É um piloto em ambiente descartável,
+não cobertura nacional, uma base distribuída ou autorização de uso comercial.

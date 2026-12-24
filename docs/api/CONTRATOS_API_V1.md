@@ -218,3 +218,11 @@ criptográfica de origem ou de atualização oficial do cadastro atual.
 
 Veja [cadastro mestre](../database/PRODUTOS_MESTRE.md). A comparação legada
 por chave observada permanece independente e não realiza inferência semântica.
+
+### Proveniência de limite municipal
+
+`GET /api/v1/cities/{cityId}/boundary-provenance` retorna estado UNKNOWN,
+LEGACY ou IBGE_SIMPLIFIED, código, URL, versão da API, hash e instantes
+quando presentes. Não retorna coordenadas/vértices. 404 para UUID ausente;
+503 para banco/migração/permissão indisponível. A malha simplificada é uma
+referência cartográfica, não definição legal de divisas.

@@ -1,7 +1,7 @@
 -- Only for the disposable cidade360_ci database.
 CREATE ROLE cidade360_reader LOGIN PASSWORD :'reader_password';
 GRANT USAGE ON SCHEMA public TO cidade360_reader;
-GRANT SELECT (id, name, state_code, country_code, ibge_code, ibge_import_id)
+GRANT SELECT (id, name, state_code, country_code, ibge_code, ibge_import_id,has_legacy_boundary)
     ON TABLE public.cities TO cidade360_reader;
 GRANT SELECT (id, parent_id, slug, name, description, is_active)
     ON TABLE public.categories TO cidade360_reader;
@@ -18,3 +18,5 @@ GRANT SELECT(id,product_key,category_id,name,variant,unit,is_active,reviewed_at)
     ON public.product_masters TO cidade360_reader;
 GRANT SELECT(id,product_id,source_id,item_key,unit,observed_from,is_active,reviewed_at)
     ON public.product_equivalences TO cidade360_reader;
+GRANT SELECT(city_id,source_url,source_version,payload_sha256,retrieved_at,imported_at)
+    ON public.municipal_boundaries TO cidade360_reader;

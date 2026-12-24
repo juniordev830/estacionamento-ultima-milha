@@ -57,11 +57,12 @@ def insert_pending(dsn, item: PlaceSubmission):
         if not privileges or privileges[0] is not True:
             raise ValueError("Use a identidade restrita para submissões.")
         match = connection.execute("""
-            SELECT CASE WHEN city.boundary IS NULL THEN NULL
-                        WHEN NOT ST_IsValid(city.boundary) THEN FALSE
-                        ELSE ST_Covers(city.boundary,
+            SELECT CASE WHEN COALESCE(city.boundary,b.boundary) IS NULL THEN NULL
+                        WHEN NOT ST_IsValid(COALESCE(city.boundary,b.boundary)) THEN FALSE
+                        ELSE ST_Covers(COALESCE(city.boundary,b.boundary),
                               ST_SetSRID(ST_MakePoint(%s, %s),4326)) END
             FROM public.cities city
+            LEFT JOIN public.municipal_boundaries b ON b.city_id=city.id
             JOIN public.categories cat ON cat.id=%s AND cat.is_active
             JOIN public.data_sources src ON src.id=%s AND src.is_active
             WHERE city.id=%s

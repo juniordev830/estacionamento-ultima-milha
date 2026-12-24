@@ -7,7 +7,7 @@ import psycopg
 from psycopg import sql
 from psycopg.rows import dict_row
 
-from .schemas import CityProvenance, CitySummary
+from .schemas import BoundaryProvenance, CityProvenance, CitySummary
 
 
 @contextmanager
@@ -73,3 +73,15 @@ def get_city_provenance(dsn: str, city_id: UUID) -> CityProvenance | None:
             WHERE c.id=%s
         """, (city_id,)).fetchone()
     return None if record is None else CityProvenance.model_validate(record)
+
+def get_boundary_provenance(dsn: str, city_id: UUID) -> BoundaryProvenance | None:
+    with _readonly_connection(dsn) as connection:
+        row = connection.execute("""
+            SELECT c.id AS city_id,
+                CASE WHEN c.has_legacy_boundary THEN 'LEGACY'
+                     WHEN b.city_id IS NOT NULL THEN 'IBGE_SIMPLIFIED' ELSE 'UNKNOWN' END AS status,
+                c.ibge_code,b.source_url,b.source_version,b.payload_sha256,b.retrieved_at,b.imported_at
+            FROM public.cities c LEFT JOIN public.municipal_boundaries b
+                ON b.city_id=c.id AND NOT c.has_legacy_boundary WHERE c.id=%s
+        """,(city_id,)).fetchone()
+    return None if row is None else BoundaryProvenance.model_validate(row)
