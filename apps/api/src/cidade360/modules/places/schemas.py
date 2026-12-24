@@ -1,5 +1,6 @@
 """Contratos de estabelecimentos e pontos de interesse."""
 
+from datetime import datetime
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -26,3 +27,34 @@ class PlaceCreate(BaseModel):
         if not value:
             raise ValueError("O nome do estabelecimento não pode ficar vazio.")
         return value
+
+
+class CategorySummary(BaseModel):
+    id: UUID
+    parent_id: UUID | None
+    slug: str
+    name: str
+    description: str | None
+
+
+class SourceSummary(BaseModel):
+    id: UUID
+    name: str
+    source_type: str
+    attribution: str | None
+    license_url: str | None
+    terms_url: str | None
+
+
+class PlaceSummary(BaseModel):
+    id: UUID
+    city_id: UUID
+    category_id: UUID
+    name: str
+    address: str | None
+    latitude: float
+    longitude: float
+    distance_m: float | None
+    last_verified_at: datetime | None
+    updated_at: datetime
+    source: SourceSummary

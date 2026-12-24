@@ -3,3 +3,9 @@ CREATE ROLE cidade360_reader LOGIN PASSWORD :'reader_password';
 GRANT USAGE ON SCHEMA public TO cidade360_reader;
 GRANT SELECT (id, name, state_code, country_code, ibge_code)
     ON TABLE public.cities TO cidade360_reader;
+GRANT SELECT (id, parent_id, slug, name, description, is_active)
+    ON TABLE public.categories TO cidade360_reader;
+GRANT SELECT (id, name, source_type, attribution, license_url, terms_url, is_active)
+    ON TABLE public.data_sources TO cidade360_reader;
+GRANT SELECT (id, city_id, category_id, source_id, name, address, location, status, last_verified_at, updated_at)
+    ON TABLE public.places TO cidade360_reader;

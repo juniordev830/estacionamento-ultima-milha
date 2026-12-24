@@ -74,8 +74,8 @@ catálogo retorna o mesmo HTTP 503 genérico da listagem.
 
 | Método | Recurso | Estado |
 |---|---|---|
-| GET | `/categories` | Planejado |
-| GET | `/places` | Planejado |
+| GET | `/categories` | Implementado |
+| GET | `/places` | Implementado |
 | GET | `/places/{placeId}` | Planejado |
 | GET | `/products` | Planejado |
 | GET | `/prices/compare` | Planejado |
@@ -140,3 +140,35 @@ com array vazio; códigos nulos no catálogo não correspondem. Valor inválido
 retorna HTTP 422 antes da consulta. O filtro é combinado por interseção com
 nome e UF, antes da ordenação e da página. A API não verifica se o código foi
 atribuído pelo IBGE: a consulta usa exclusivamente o catálogo local.
+
+### Catálogo de categorias e lugares
+
+- `GET /api/v1/categories?limit=50&offset=0` lista categorias ativas,
+  com ID, categoria pai, slug, nome e descrição.
+- `GET /api/v1/places?city_id=<UUID>&category_id=<UUID>&q=café` busca
+  lugares ativos por município obrigatório, categoria exata opcional e
+  trecho literal do nome (sem distinção de caixa, preservando acentos).
+- Para busca geográfica, envie os três parâmetros conjuntamente:
+  `latitude` (-90 a 90), `longitude` (-180 a 180) e `radius_m` (1 a 50.000
+  metros). A distância geodésica em metros é calculada por PostGIS;
+  o raio não atravessa o filtro do município. Não há cálculo de rota.
+
+Ambas as listas têm limite padrão 50, máximo 100 e deslocamento de 0 a
+100.000; a ordenação é nome na colação C e UUID, precedidos pela distância
+na busca por raio. Município ou categoria sem correspondência retorna
+200 e lista vazia. Entradas inválidas retornam 422; catálogo indisponível
+retorna 503 `PLACE_CATALOG_UNAVAILABLE` sem detalhes internos.
+
+O lugar inclui nome, endereço, coordenadas cadastradas, data da última
+verificação (quando informada), atualização e fonte ativa com nome, tipo,
+atribuição, licença e termos disponíveis. Categorias ou fontes inativas,
+lugares pendentes e lugares sem fonte não são retornados. Não significa
+que uma fonte tenha sido verificada nem que o estabelecimento esteja aberto.
+Nada consulta terceiros ou altera a base. Coordenadas de busca devem ser
+fornecidas com consentimento; o aplicativo não as persiste e a resposta
+(inclusive 422 e 503) usa no-store. Desative logs de acesso que armazenam URLs
+com parâmetros, inclusive de proxy, ao usar geolocalização.
+
+O leitor precisa de SELECT apenas nas colunas listadas na fixture
+`infrastructure/database/tests/cities_api_reader.sql`; não dê acesso
+a identificadores privados do provedor, descrição interna, preços ou escrita.

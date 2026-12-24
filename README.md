@@ -21,16 +21,19 @@ flowchart TD
     HTTP("Cliente HTTP<br/>API v1")
     API("API e readiness<br/>apps/api/src/cidade360/main.py")
     Repo("Consultas de cidades<br/>modules/cities/repository.py")
-    DB("PostgreSQL e PostGIS<br/>public.cities")
+    Places("Consultas de categorias e lugares<br/>modules/places/repository.py")
+    DB("PostgreSQL e PostGIS<br/>cities, categories, places, data_sources")
     Input -->|"alimenta"| CLI
     CLI -->|"compara e emite"| Out
     HTTP -->|"consulta"| API
     API -->|"valida e delega a"| Repo
     Repo -->|"lê dados de"| DB
+    API -->|"valida e delega a"| Places
+    Places -->|"filtra e mede distância"| DB
   end
   classDef card fill:#f1f3ff,stroke:#8b80ad,color:#222440
   classDef output fill:#e6f4ea,stroke:#82a993,color:#20362b
-  class Input,CLI,Out,HTTP,API,Repo card
+  class Input,CLI,Out,HTTP,API,Repo,Places card
   class DB output
   style MAPA fill:#e4e8fb,stroke:#9b8cba,color:#232642
   linkStyle default stroke:#51466e,stroke-width:2px
@@ -50,7 +53,7 @@ flowchart TD
 - O comparador original de estacionamentos permanece disponível no CLI (`app.py`).
 - A fundação da API FastAPI está em `apps/api/`: saúde, prontidão, metadados, catálogo municipal e detalhe, com filtros de nome, UF e código IBGE.
 - O catálogo requer dados provisionados em PostgreSQL/PostGIS; não há integração com fontes reais nesta versão.
-- Pesquisa de lugares, preços, categorias e interface web permanecem pendências do MVP descrito nos requisitos.
+- Listagem de categorias e busca municipal de lugares com fonte, texto e raio PostGIS disponíveis; cadastro, detalhe, preços e interface web permanecem pendências do MVP.
 - Os schemas iniciais de cidades, lugares e observações de preço estão em `apps/api/src/cidade360/modules/`.
 - O esquema geográfico inicial está em `infrastructure/database/migrations/0001_initial_schema.sql`.
 - A migração do CLI será gradual; nenhum comportamento legado deve ser removido sem testes de caracterização.
@@ -147,3 +150,15 @@ Integrações com mapas, dados públicos e fontes comerciais deverão respeitar 
 - Não versionar segredos, arquivos `.env` ou dados pessoais.
 
 Mantido por [João Junior](https://github.com/juniordev830).
+
+### Busca local de lugares
+
+Com banco provisionado e leitor restrito, consulte
+`/api/v1/categories` e `/api/v1/places?city_id=<UUID>`.
+Use o UUID de uma cidade retornada pelo catálogo; a busca aceita categoria,
+texto, paginação e latitude/longitude/raio em metros. Apenas lugares ativos
+com categoria e fonte ativas aparecem. Consulte os
+[contratos da API](docs/api/CONTRATOS_API_V1.md) para filtros e permissões.
+Para teste de localização, execute Uvicorn com `--no-access-log` e
+evite registrar URLs de busca em intermediários. Exemplos são fictícios;
+não há catálogo real provisionado nem consulta a serviços externos.
