@@ -55,3 +55,14 @@ original de cada cidade nova; cidades antigas não são alteradas. O campo
 `timezone` passa a aceitar NULL quando desconhecido; o
 default histórico de cadastro manual não foi alterado. O importador explicita
 NULL, e não infere limites municipais. Consulte o [guia](IMPORTACAO_IBGE.md).
+
+### Migração 0003: registro de fontes e revisão independente
+
+Acrescenta `registry_key` única opcional para fontes submetidas pela nova
+CLI, `reviewed_at` e `review_basis`. As fontes novas passam a usar
+`is_active=false` por default; fontes existentes são preservadas integralmente.
+Uma fonte com chave de registro só pode ficar ativa se tiver revisão e
+justificativa preenchidas. A justificativa administrativa não integra a
+projeção pública. A taxonomia piloto usa a hierarquia já existente de
+categorias; não há tabelas novas para produto mestre. Veja
+[provisionamento](PROVISIONAMENTO_CATALOGO.md).

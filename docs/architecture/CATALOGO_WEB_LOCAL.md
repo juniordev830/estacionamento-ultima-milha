@@ -76,3 +76,8 @@ O detalhe de município pode mostrar a proveniência IBGE e instante de coleta
 quando a migração 0002 e as permissões de leitura correspondentes estão
 presentes. Para os registros antigos, informa que a origem não foi
 registrada; se indisponível, não inventa origem.
+
+Categorias hierárquicas usam o caminho de nomes (pai/subcategoria) quando
+os ancestrais estiverem carregados; não misturam categorias com dados
+comerciais. O catálogo público continua excluindo lugares e observações
+associados a fontes inativas, mesmo que submetidos por operador local.

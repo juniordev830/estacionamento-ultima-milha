@@ -129,11 +129,50 @@ async function verifyViewport(browser, viewport, label) {
   await context.close();
 }
 
+async function verifyPilotViewport(browser, viewport, label) {
+  const context = await browser.newContext({viewport});
+  const page = await context.newPage();
+  const external = [], errors = [];
+  page.on("request", request => {
+    if (!request.url().startsWith(base + "/")) external.push(request.url());
+  });
+  page.on("pageerror", error => errors.push(String(error)));
+  await page.goto(base);
+  await page.locator("#city-query").fill("Lagoa");
+  await page.locator("#city-uf").fill("RN");
+  await page.getByRole("button", {name:"Buscar cidades"}).click();
+  await status(page, "cities-status", "2 resultado");
+  await page.locator("#cities-list .card button").first().click();
+  await page.locator("#place-category option").filter({hasText:"Alimentação / Cafeterias"}).waitFor({state:"attached"});
+  await page.locator("#place-category").selectOption({label:"Alimentação / Cafeterias"});
+  await page.getByRole("button", {name:"Buscar lugares"}).click();
+  await status(page, "places-status", "1 resultado");
+  await page.getByRole("button",{name:"Ver detalhes: Lugar piloto fictício"}).click();
+  await status(page,"detail-status","Lugar piloto fictício");
+  const detail=await page.locator("#place-detail").innerText();
+  assert.match(detail,/Fonte piloto fictícia/);
+  assert.match(detail,/https:\/\/example\.invalid\/terms/);
+  assert.doesNotMatch(detail,/Apenas revisão de fixture/);
+  await page.locator("#product-query").fill("produto-piloto");
+  await page.getByRole("button",{name:"Buscar produtos"}).click();
+  await status(page,"products-status","1 resultado");
+  await page.locator("#products-list .card button").click();
+  await page.getByRole("button",{name:"Comparar no município"}).click();
+  await status(page,"compare-status","1 resultado");
+  assert.deepEqual(await page.locator("#compare-list .price-amount").allTextContents(),["BRL 12.34 / unidade"]);
+  await noOverflow(page);
+  assert.deepEqual(external,[]);
+  assert.deepEqual(errors,[]);
+  console.log(label+": hierarchical pilot category and reviewed source → published place → 12.34 observation verified");
+  await context.close();
+}
+
 (async () => {
   const browser = await chromium.launch({executablePath:process.env.CIDADE360_CHROMIUM_PATH,
     headless:true, args:["--no-sandbox", "--disable-dev-shm-usage"]});
   try {
-    await verifyViewport(browser, {width:1366,height:900}, "desktop");
-    await verifyViewport(browser, {width:390,height:844}, "mobile");
+    const verify = process.argv.includes("--pilot-catalog") ? verifyPilotViewport : verifyViewport;
+    await verify(browser, {width:1366,height:900}, "desktop");
+    await verify(browser, {width:390,height:844}, "mobile");
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

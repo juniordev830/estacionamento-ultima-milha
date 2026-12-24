@@ -7,7 +7,7 @@ em lugar público, com fonte autorizada, conforme seus termos e licença.
 ## Preparação
 
 1. Selecione explicitamente um PostgreSQL/PostGIS local de desenvolvimento
-   com a migração 0001, lugares, categorias e fontes já provisionados.
+   com as migrações 0001–0003 em sequência, lugares, categorias e fontes já provisionados. Veja [taxonomia piloto e revisão de fontes](PROVISIONAMENTO_CATALOGO.md).
 2. Como administrador, aplique `infrastructure/database/register_prices_role.sql`
    uma única vez (funções PostgreSQL são compartilhadas pelo cluster).
 3. Crie uma identidade LOGIN exclusiva, conceda somente a associação

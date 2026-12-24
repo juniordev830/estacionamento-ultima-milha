@@ -6,6 +6,7 @@ const pageSize = 12;
 let selectedCity = null, selectedPlace = null, selectedProduct = null;
 let detailRequest = null, cityRequest = null, categoryOffset = 0;
 const pages = {};
+const loadedCategories = new Map();
 
 function status(id, message, error = false) {
   const node = byId(id);
@@ -246,6 +247,21 @@ function searchCities() {
   pages.cities.search("cities", {q:text("city-query"), state_code:text("city-uf"), ibge_code:text("city-ibge")});
 }
 
+function categoryLabel(category) {
+  const names = [category.name], visited = new Set([category.id]);
+  let parent = category.parent_id;
+  while (parent && !visited.has(parent) && names.length < 20) {
+    const ancestor = loadedCategories.get(parent);
+    if (!ancestor) {
+      names.unshift("Subcategoria");
+      break;
+    }
+    visited.add(parent);
+    names.unshift(ancestor.name);
+    parent = ancestor.parent_id;
+  }
+  return names.join(" / ");
+}
 async function loadCategories() {
   const button = byId("more-categories");
   button.disabled = true;
@@ -253,9 +269,15 @@ async function loadCategories() {
     const rows = await api("categories", {limit:100, offset:categoryOffset});
     if (!Array.isArray(rows)) throw new CatalogError("Resposta de categorias inesperada.");
     for (const category of rows) {
+      if (loadedCategories.has(category.id)) continue;
+      loadedCategories.set(category.id, category);
       const option = node("option", category.name);
       option.value = category.id;
       byId("place-category").append(option);
+    }
+    for (const option of byId("place-category").options) {
+      const category = loadedCategories.get(option.value);
+      if (category) option.textContent = categoryLabel(category);
     }
     categoryOffset += rows.length;
     button.disabled = rows.length < 100 || categoryOffset > 100000;
