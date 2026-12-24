@@ -87,6 +87,18 @@ class CityCatalogPostGisTest(unittest.TestCase):
                 with self.subTest(phase=phase, params=params):
                     response = client.get("/api/v1/cities", params=params)
                     self.assertEqual((response.status_code, response.json()), (200, page))
+            code_city = [city for city in expected if city["ibge_code"] == "9900004"]
+            for params, page in (
+                ({"ibge_code": "9900004"}, code_city),
+                ({"ibge_code": "9900004", "state_code": "PE", "q": "Serra", "limit": 1}, code_city),
+                ({"ibge_code": "9900004", "state_code": "RN"}, []),
+                ({"ibge_code": "9900004", "offset": 1}, []),
+                ({"ibge_code": "0000000"}, []),
+            ):
+                with self.subTest(phase=phase, params=params):
+                    response = client.get("/api/v1/cities", params=params)
+                    self.assertEqual((response.status_code, response.json()), (200, page))
+            self.assertEqual(client.get("/api/v1/cities?ibge_code=990000").status_code, 422)
             self.assertEqual(client.get("/api/v1/cities?limit=0").status_code, 422)
             known = client.get(f"/api/v1/cities/{EXPECTED[0]['id']}")
             absent = client.get("/api/v1/cities/00000000-0000-0000-0000-000000000099")

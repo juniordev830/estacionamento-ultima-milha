@@ -99,6 +99,7 @@ def cities(
     offset: Annotated[int | None, Query(ge=0, le=100_000, description="Número de cidades a pular.")] = None,
     state_code: Annotated[CityStateCode | None, Query(description="Sigla da UF, sem distinção de caixa.")] = None,
     q: Annotated[CityNameQuery | None, Query(max_length=100, description="Trecho literal do nome do município.")] = None,
+    ibge_code: Annotated[str | None, Query(min_length=7, max_length=7, pattern=r"^[0-9]{7}$", description="Código IBGE exato, sete dígitos ASCII.")] = None,
 ) -> list[CitySummary] | JSONResponse:
     """Lista municípios, com paginação opcional e ordem determinística."""
     dsn = os.environ.get("CIDADE360_DATABASE_DSN", "").strip()
@@ -111,6 +112,8 @@ def cities(
             filters["state_code"] = state_code
         if q is not None:
             filters["name_query"] = q
+        if ibge_code is not None:
+            filters["ibge_code"] = ibge_code
         return list_cities(dsn, limit=page_limit, offset=offset or 0, **filters)
     except DatabaseError:
         return catalog_unavailable()
