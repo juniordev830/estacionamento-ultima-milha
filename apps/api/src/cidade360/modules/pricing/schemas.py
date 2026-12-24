@@ -8,6 +8,9 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
+from cidade360.modules.places.schemas import SourceSummary
+
+
 class PriceSourceType(str, Enum):
     PUBLIC = "PUBLIC"
     PARTNER = "PARTNER"
@@ -81,3 +84,11 @@ class PriceObservationRead(BaseModel):
     verification_status: PriceVerificationStatus
     observed_at: datetime
     valid_until: datetime | None = None
+
+
+class PriceComparison(PriceObservationRead):
+    """One comparable observation; provenance is never omitted."""
+
+    place_name: str
+    normalized_item_key: str
+    source: SourceSummary

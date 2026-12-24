@@ -76,9 +76,9 @@ catálogo retorna o mesmo HTTP 503 genérico da listagem.
 |---|---|---|
 | GET | `/categories` | Implementado |
 | GET | `/places` | Implementado |
-| GET | `/places/{placeId}` | Planejado |
+| GET | `/places/{placeId}` | Implementado |
 | GET | `/products` | Planejado |
-| GET | `/prices/compare` | Planejado |
+| GET | `/prices/compare` | Implementado |
 | POST | `/routes/estimate` | Planejado |
 | POST | `/trips` | Planejado |
 | GET | `/trips/{tripId}` | Planejado |
@@ -171,4 +171,11 @@ com parâmetros, inclusive de proxy, ao usar geolocalização.
 
 O leitor precisa de SELECT apenas nas colunas listadas na fixture
 `infrastructure/database/tests/cities_api_reader.sql`; não dê acesso
-a identificadores privados do provedor, descrição interna, preços ou escrita.
+a identificadores privados do provedor, descrição interna, metadados privados ou escrita.
+
+### Detalhe e comparação de preços
+
+- `GET /api/v1/places/{placeId}`: os mesmos campos públicos da listagem, com distância nula; UUID inválido 422, lugar ausente/inativo 404 `PLACE_NOT_FOUND`. Fonte/categoria inativa também impede exposição.
+- `GET /api/v1/prices/compare?city_id=<UUID>&item_key=cafe&unit=unidade&currency=BRL`: comparação local, por chave normalizada exata, unidade e moeda exatas, sem conversão implícita. Valores monetários decimais são serializados como strings. Retorna fonte, atribuição/licença/termos, observação, validade e status. Somente lugar/categoria/fontes ativos, observações verificadas não futuras e fontes não estimadas.
+
+Escolhe a observação verificada mais recente elegível por lugar (desempate UUID); se sua validade está ausente ou expirada, o lugar é omitido, sem fallback a preço mais antigo. Ordena por valor, nome e UUID antes de paginar (`limit` 1–100, padrão 50; `offset` 0–100000). Catálogo vazio retorna 200 []. Moeda inválida, chave/unidade em branco e paginação inválida retornam 422. Banco indisponível retorna 503 `PRICE_CATALOG_UNAVAILABLE`. Não afirma atualidade do preço ou disponibilidade de estoque; a comparação depende do catálogo local e da validade registrada. Ambos retornam no-store, inclusive erros tratados. O leitor tem apenas SELECT nas colunas necessárias de observações, sem acesso a created_at nem permissão de escrita. Não consulta provedores externos.

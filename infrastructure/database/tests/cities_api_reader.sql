@@ -9,3 +9,6 @@ GRANT SELECT (id, name, source_type, attribution, license_url, terms_url, is_act
     ON TABLE public.data_sources TO cidade360_reader;
 GRANT SELECT (id, city_id, category_id, source_id, name, address, location, status, last_verified_at, updated_at)
     ON TABLE public.places TO cidade360_reader;
+GRANT SELECT (id, place_id, source_id, item_name, normalized_item_key, amount, currency, unit,
+              verification_status, observed_at, valid_until)
+    ON TABLE public.price_observations TO cidade360_reader;

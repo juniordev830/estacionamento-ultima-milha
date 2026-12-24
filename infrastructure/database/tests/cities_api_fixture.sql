@@ -21,3 +21,15 @@ INSERT INTO places(id,city_id,category_id,source_id,name,location,status) VALUES
 ('30000000-0000-0000-0000-000000000005','00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000003','20000000-0000-0000-0000-000000000001','Categoria inativa',ST_MakePoint(-35,-5)::geography,'ACTIVE'),
 ('30000000-0000-0000-0000-000000000006','00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000002','Fonte inativa',ST_MakePoint(-35,-5)::geography,'ACTIVE'),
 ('30000000-0000-0000-0000-000000000007','00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000002','20000000-0000-0000-0000-000000000001','Parque perto',ST_MakePoint(-35,-5)::geography,'ACTIVE');
+
+INSERT INTO price_observations(place_id,source_id,item_name,normalized_item_key,amount,currency,unit,verification_status,observed_at,valid_until) VALUES
+('30000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001','Café fictício','cafe',5.90,'BRL','unidade','VERIFIED',now()-interval '1 hour',now()+interval '1 day'),
+('30000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001','Café fictício','cafe',1.00,'BRL','unidade','VERIFIED',now()-interval '2 hours',now()+interval '1 day'),
+('30000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001','Café fictício','cafe',0.10,'BRL','litro','VERIFIED',now()-interval '1 hour',now()+interval '1 day'),
+('30000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001','Café fictício','cafe',0.10,'USD','unidade','VERIFIED',now()-interval '1 hour',now()+interval '1 day'),
+('30000000-0000-0000-0000-000000000002','20000000-0000-0000-0000-000000000001','Café fictício','cafe',4.90,'BRL','unidade','VERIFIED',now()-interval '1 hour',now()+interval '1 day'),
+('30000000-0000-0000-0000-000000000002','20000000-0000-0000-0000-000000000001','Café fictício','cafe',0.10,'BRL','unidade','PENDING',now()-interval '1 minute',now()+interval '1 day'),
+('30000000-0000-0000-0000-000000000003','20000000-0000-0000-0000-000000000001','Café fictício','cafe',0.10,'BRL','unidade','VERIFIED',now()-interval '1 hour',now()+interval '1 day'),
+('30000000-0000-0000-0000-000000000004','20000000-0000-0000-0000-000000000001','Café fictício','cafe',0.10,'BRL','unidade','VERIFIED',now()-interval '1 hour',now()+interval '1 day'),
+('30000000-0000-0000-0000-000000000007','20000000-0000-0000-0000-000000000001','Café fictício','cafe',0.10,'BRL','unidade','VERIFIED',now()-interval '3 hours',now()+interval '1 day'),
+('30000000-0000-0000-0000-000000000007','20000000-0000-0000-0000-000000000001','Café fictício','cafe',0.20,'BRL','unidade','VERIFIED',now()-interval '2 hours',now()-interval '1 hour');
