@@ -15,8 +15,8 @@ from cidade360.modules.cities.schemas import CityCreate, CityProvenance, CitySum
 from cidade360.modules.places.repository import get_place, list_categories, list_places
 from cidade360.modules.places.schemas import CategorySummary, PlaceSummary
 
-from cidade360.modules.pricing.repository import compare_prices, list_products, price_history
-from cidade360.modules.pricing.schemas import PriceComparison, ProductSummary
+from cidade360.modules.pricing.repository import compare_prices, list_products, price_history, list_product_masters, compare_product_master
+from cidade360.modules.pricing.schemas import PriceComparison, ProductSummary, ProductMaster
 from cidade360.web_catalog import router as web_catalog_router
 
 API_VERSION = "v1"
@@ -281,6 +281,36 @@ def products(
     return price_catalog_unavailable()
 
 
+@api_router.get("/product-masters", response_model=list[ProductMaster], tags=["pricing"])
+def product_masters(limit: Annotated[int, Query(ge=1, le=100)] = 50,
+                    offset: Annotated[int, Query(ge=0, le=100_000)] = 0):
+    dsn = os.environ.get("CIDADE360_DATABASE_DSN", "").strip()
+    try:
+        if dsn:
+            return list_product_masters(dsn, limit=limit, offset=offset)
+    except DatabaseError:
+        pass
+    return price_catalog_unavailable()
+
+
+@api_router.get("/product-masters/{productId}/prices", response_model=list[PriceComparison], tags=["pricing"])
+def master_prices(
+    product_id: Annotated[UUID, Path(alias="productId")],
+    city_id: UUID,
+    currency: Annotated[str, Query(pattern=r"^[A-Z]{3}$", min_length=3, max_length=3)],
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    offset: Annotated[int, Query(ge=0, le=100_000)] = 0,
+):
+    dsn = os.environ.get("CIDADE360_DATABASE_DSN", "").strip()
+    try:
+        if dsn:
+            return compare_product_master(dsn, product_id=product_id, city_id=city_id,
+                                          currency=currency, limit=limit, offset=offset)
+    except DatabaseError:
+        pass
+    return price_catalog_unavailable()
+
+
 @api_router.get("/places/{placeId}/prices", response_model=list[PriceComparison], tags=["pricing"])
 def place_prices(
     place_id: Annotated[UUID, Path(alias="placeId")],
@@ -321,6 +351,7 @@ async def do_not_cache_places(request: Request, call_next):
     response = await call_next(request)
     if (request.url.path.rstrip("/") == f"/api/{API_VERSION}/places"
             or request.url.path.startswith(f"/api/{API_VERSION}/places/")
+            or request.url.path.startswith(f"/api/{API_VERSION}/product-masters")
             or request.url.path.rstrip("/") in (f"/api/{API_VERSION}/prices/compare",
                                                f"/api/{API_VERSION}/products")):
         response.headers["Cache-Control"] = "no-store"
