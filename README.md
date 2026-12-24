@@ -18,6 +18,7 @@ flowchart TD
     Input("Arquivo local<br/>exemplo.json")
     CLI("Comparador de estacionamentos<br/>app.py")
     Out("Relatório do comparador<br/>JSON ou CSV")
+    WEB("Catálogo web responsivo<br/>HTML/CSS/JS")
     HTTP("Cliente HTTP<br/>API v1")
     API("API e readiness<br/>apps/api/src/cidade360/main.py")
     Repo("Consultas de cidades<br/>modules/cities/repository.py")
@@ -28,6 +29,7 @@ flowchart TD
     DB("PostgreSQL e PostGIS<br/>cities, categories, places, data_sources, price_observations")
     Input -->|"alimenta"| CLI
     CLI -->|"compara e emite"| Out
+    WEB -->|"GET mesma origem"| API
     HTTP -->|"consulta"| API
     API -->|"valida e delega a"| Repo
     Repo -->|"lê dados de"| DB
@@ -40,7 +42,7 @@ flowchart TD
   end
   classDef card fill:#f1f3ff,stroke:#8b80ad,color:#222440
   classDef output fill:#e6f4ea,stroke:#82a993,color:#20362b
-  class Input,CLI,Out,HTTP,API,Repo,Places,Prices,Submit,SubmitPrice card
+  class Input,CLI,Out,WEB,HTTP,API,Repo,Places,Prices,Submit,SubmitPrice card
   class DB output
   style MAPA fill:#e4e8fb,stroke:#9b8cba,color:#232642
   linkStyle default stroke:#51466e,stroke-width:2px
@@ -60,7 +62,7 @@ flowchart TD
 - O comparador original de estacionamentos permanece disponível no CLI (`app.py`).
 - A fundação da API FastAPI está em `apps/api/`: saúde, prontidão, metadados, catálogo municipal e detalhe, com filtros de nome, UF e código IBGE.
 - O catálogo requer dados provisionados em PostgreSQL/PostGIS; não há integração com fontes reais nesta versão.
-- Listagem de categorias, busca municipal de lugares com fonte, texto e raio PostGIS, detalhe público do lugar e comparação de observações de preço disponíveis. Seleção de produtos observados e histórico de preços também disponíveis. Cadastro administrativo local de candidatos a lugares, mediante revisão independente. Submissão administrativa local de observações monetárias pendentes, mediante revisão independente. Cadastro mestre de produtos/serviços, importação de dados, fluxo completo de moderação e interface web permanecem pendências.
+- Listagem de categorias, busca municipal de lugares com fonte, texto e raio PostGIS, detalhe público do lugar e comparação de observações de preço disponíveis. Seleção de produtos observados e histórico de preços também disponíveis. Cadastro administrativo local de candidatos a lugares, mediante revisão independente. Submissão administrativa local de observações monetárias pendentes, mediante revisão independente. Interface web responsiva local de cidades, lugares, filtros geográficos manuais e preço observado. Cadastro mestre de produtos/serviços, importação de dados, fluxo completo de moderação e clientes móveis permanecem pendências.
 - Os schemas iniciais de cidades, lugares e observações de preço estão em `apps/api/src/cidade360/modules/`.
 - O esquema geográfico inicial está em `infrastructure/database/migrations/0001_initial_schema.sql`.
 - A migração do CLI será gradual; nenhum comportamento legado deve ser removido sem testes de caracterização.
@@ -94,12 +96,13 @@ python -m venv .venv
 python -m pip install -r requirements-dev.txt
 # PowerShell:
 $env:PYTHONPATH = "apps/api/src"
-python -m uvicorn cidade360.main:app --reload
+python -m uvicorn cidade360.main:app --host 127.0.0.1 --no-access-log --reload
 
 # Linux/macOS:
-PYTHONPATH=apps/api/src python -m uvicorn cidade360.main:app --reload
+PYTHONPATH=apps/api/src python -m uvicorn cidade360.main:app --host 127.0.0.1 --no-access-log --reload
 ```
 
+- Catálogo web responsivo: `http://127.0.0.1:8000/`
 - Health: `http://127.0.0.1:8000/api/v1/health`
 - Readiness: `http://127.0.0.1:8000/api/v1/ready` (consulta limitada de leitura ao catálogo)
 - Metadados: `http://127.0.0.1:8000/api/v1/meta`
@@ -109,7 +112,7 @@ PYTHONPATH=apps/api/src python -m uvicorn cidade360.main:app --reload
 
 O catálogo requer um PostgreSQL/PostGIS já migrado e o DSN explícito em
 `CIDADE360_DATABASE_DSN` (variável de ambiente, nunca versione o valor).
-Use uma conta com leitura apenas nas colunas públicas de `public.cities`.
+Use uma conta com leitura apenas nas colunas públicas necessárias; o script de papéis descartáveis em `infrastructure/database/tests/cities_api_reader.sql` demonstra as permissões mínimas verificadas no CI.
 Para consultar uma página, use `/api/v1/cities?limit=20&offset=0`. O array
 continua com os mesmos campos e, sem esses parâmetros, a lista continua
 completa. Para buscar pelo nome e filtrar por UF, use
@@ -193,3 +196,19 @@ aceita valor decimal em string, chave, moeda e unidade exatas, fonte e instantes
 explícitos; insere uma observação pendente sem sobrescrever o histórico.
 A leitura não muda até a revisão independente. A comparação continua exigindo
 fonte não estimada e validade futura explícita, sem prometer preço atual.
+
+### Catálogo web responsivo local
+
+Abra a página raiz após iniciar a API em loopback com catálogo provisionado.
+A interface consulta municípios (nome/UF/IBGE), lugares (nome/categoria/raio
+opcional com coordenadas fornecidas manualmente), detalhe e fonte do lugar,
+seleção de produto por combinação chave/moeda/unidade, comparação vigente e
+histórico publicado. Listagens são paginadas; dados vazios ou indisponíveis
+recebem aviso explícito. Preços permanecem strings decimais, sem conversão.
+A web não solicita GPS, não armazena consultas e não depende de CDNs ou serviços
+externos. Não use coordenadas pessoais; mantenha os logs de acesso HTTP
+desabilitados nesta interface local, pois o filtro envia parâmetros de consulta.
+
+Veja [guia de execução e testes de navegador](docs/architecture/CATALOGO_WEB_LOCAL.md).
+A interface não é um cliente móvel publicado nem inclui contas, administração,
+reservas, fontes reais ou rotas novas; o comparador CLI original continua separado.

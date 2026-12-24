@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cidade 360 · Catálogo local</title>
+  <link rel="stylesheet" href="/catalog/catalog.css">
+  <script src="/catalog/catalog.js" defer></script>
+</head>
+<body>
+<header class="hero">
+  <div class="shell">
+    <p class="brand">CIDADE <span>360</span> <span class="tag">Catálogo local</span></p>
+    <h1>Descubra lugares.<br>Compare observações de preço.</h1>
+    <p>Explore o catálogo provisionado neste banco de dados. Não inventamos resultados nem buscamos serviços externos.</p>
+  </div>
+</header>
+<main class="shell workspace">
+  <section class="panel" aria-labelledby="city-title">
+    <div class="step"><span>01</span><h2 id="city-title">Escolha o município</h2></div>
+    <form id="city-form" class="filters">
+      <label>Nome<input id="city-query" maxlength="100" placeholder="Ex.: Lagoa"></label>
+      <label>UF<input id="city-uf" maxlength="2" pattern="[A-Za-z]{2}" placeholder="RN"></label>
+      <label>Código IBGE<input id="city-ibge" maxlength="7" pattern="[0-9]{7}" inputmode="numeric" placeholder="7 dígitos"></label>
+      <button type="submit">Buscar cidades</button>
+    </form>
+    <p id="cities-status" class="status" role="status"></p>
+    <div id="cities-list" class="cards"></div>
+    <div id="cities-pages" class="pages"><button type="button" data-page="-1">Anterior</button><span></span><button type="button" data-page="1">Próxima</button></div>
+  </section>
+
+  <section class="panel" aria-labelledby="places-title">
+    <div class="step"><span>02</span><h2 id="places-title">Explore lugares</h2></div>
+    <p id="selected-city" class="selection">Selecione um município acima.</p>
+    <form id="place-form">
+      <fieldset id="place-fields" disabled>
+        <legend class="sr-only">Filtros de lugares</legend>
+        <div class="filters">
+          <label>Nome<input id="place-query" maxlength="100" placeholder="Ex.: café"></label>
+          <label>Categoria<select id="place-category"><option value="">Todas as categorias</option></select></label>
+          <button type="button" id="more-categories" disabled>Mais categorias</button>
+          <button type="submit">Buscar lugares</button>
+        </div>
+        <details class="geo">
+          <summary>Filtro de distância opcional</summary>
+          <p>Informe apenas uma referência pública aproximada, se desejar. As coordenadas serão enviadas à API deste servidor; não use informações residenciais. Não solicitamos localização do dispositivo.</p>
+          <div class="filters">
+            <label>Latitude<input id="lat" type="number" step="any" min="-90" max="90" placeholder="-5"></label>
+            <label>Longitude<input id="lng" type="number" step="any" min="-180" max="180" placeholder="-35"></label>
+            <label>Raio (m)<input id="radius" type="number" step="1" min="1" max="50000" placeholder="1000"></label>
+          </div>
+          <button type="button" id="clear-geo" class="secondary">Limpar coordenadas</button>
+        </details>
+      </fieldset>
+    </form>
+    <p id="categories-status" role="status" class="status"></p>
+    <p id="places-status" role="status" class="status"></p>
+    <div id="places-list" class="cards"></div>
+    <div id="places-pages" class="pages"><button type="button" data-page="-1">Anterior</button><span></span><button type="button" data-page="1">Próxima</button></div>
+    <div class="detail" aria-labelledby="detail-title">
+      <h3 id="detail-title">Lugar selecionado</h3>
+      <p id="detail-status" role="status" class="status">Escolha um lugar dos resultados.</p>
+      <div id="place-detail"></div>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="price-title">
+    <div class="step"><span>03</span><h2 id="price-title">Consulte preços observados</h2></div>
+    <p class="notice">Valores de fontes identificadas, não ofertas em tempo real. A comparação exige observações verificadas, não estimadas e ainda válidas. Não há garantia de estoque ou preço atual.</p>
+    <form id="product-form" class="filters">
+      <label>Chave do produto<input id="product-query" maxlength="180" placeholder="Ex.: cafe" disabled></label>
+      <button id="product-search" type="submit" disabled>Buscar produtos</button>
+    </form>
+    <p id="products-status" role="status" class="status">Selecione um município acima.</p>
+    <div id="products-list" class="cards"></div>
+    <div id="products-pages" class="pages"><button type="button" data-page="-1">Anterior</button><span></span><button type="button" data-page="1">Próxima</button></div>
+    <p id="selected-product" class="selection">Selecione uma combinação de chave, moeda e unidade.</p>
+    <div class="actions"><button id="compare-button" type="button" disabled>Comparar no município</button>
+      <button id="history-button" type="button" class="secondary" disabled>Histórico do lugar selecionado</button></div>
+    <div class="price-results">
+      <div><h3>Comparação vigente</h3><p id="compare-status" class="status" role="status"></p><div id="compare-list" class="price-list"></div>
+      <div id="compare-pages" class="pages"><button type="button" data-page="-1">Anterior</button><span></span><button type="button" data-page="1">Próxima</button></div></div>
+      <div><h3>Histórico publicado</h3><p id="history-status" class="status" role="status"></p><div id="history-list" class="price-list"></div>
+      <div id="history-pages" class="pages"><button type="button" data-page="-1">Anterior</button><span></span><button type="button" data-page="1">Próxima</button></div></div>
+    </div>
+  </section>
+</main>
+<footer class="shell">Cidade 360 · Ambiente de desenvolvimento. Consultas somente leitura; cobertura depende das fontes cadastradas.</footer>
+</body>
+</html>
