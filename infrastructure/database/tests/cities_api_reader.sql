@@ -20,3 +20,6 @@ GRANT SELECT(id,product_id,source_id,item_key,unit,observed_from,is_active,revie
     ON public.product_equivalences TO cidade360_reader;
 GRANT SELECT(city_id,source_url,source_version,payload_sha256,retrieved_at,imported_at)
     ON public.municipal_boundaries TO cidade360_reader;
+GRANT SELECT(place_id,source_id,dataset_url,dataset_version,license_url,attribution,
+    upstream_sha256,payload_sha256,retrieved_at,imported_at)
+    ON public.public_place_imports TO cidade360_reader;

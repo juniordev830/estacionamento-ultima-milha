@@ -28,6 +28,7 @@ flowchart TD
     SubmitPrice("Operador local de preços<br/>cidade360.register_price")
     IBGE("Importador local de municípios<br/>cidade360.import_ibge")
     Taxonomy("Operadores locais<br/>cidade360.provision_catalog")
+    PublicPlaces("Importador de instituições públicas<br/>cidade360.import_public_places")
     Boundary("Importador local de limites<br/>cidade360.import_boundary")
     Master("Operador local de produtos<br/>cidade360.provision_products")
     DB("PostgreSQL e PostGIS<br/>cidades, lugares, fontes, produtos e observações")
@@ -43,6 +44,7 @@ flowchart TD
     SubmitPrice -->|"insere observação pendente"| DB
     IBGE -->|"insere códigos novos + proveniência"| DB
     Taxonomy -->|"taxonomia piloto e fontes inativas"| DB
+    PublicPlaces -->|"insere pendentes com licença e proveniência"| DB
     Boundary -->|"insere limite simplificado com proveniência"| DB
     Master -->|"insere definições e equivalências pendentes"| DB
     API -->|"valida e delega a"| Prices
@@ -50,7 +52,7 @@ flowchart TD
   end
   classDef card fill:#f1f3ff,stroke:#8b80ad,color:#222440
   classDef output fill:#e6f4ea,stroke:#82a993,color:#20362b
-  class Input,CLI,Out,WEB,HTTP,API,Repo,Places,Prices,Submit,SubmitPrice,IBGE,Taxonomy,Master,Boundary card
+  class Input,CLI,Out,WEB,HTTP,API,Repo,Places,Prices,Submit,SubmitPrice,IBGE,Taxonomy,Master,Boundary,PublicPlaces card
   class DB output
   style MAPA fill:#e4e8fb,stroke:#9b8cba,color:#232642
   linkStyle default stroke:#51466e,stroke-width:2px
@@ -72,7 +74,7 @@ flowchart TD
 - O catálogo requer dados provisionados em PostgreSQL/PostGIS. A CLI de importação municipal aceita snapshots oficiais IBGE Localidades conferidos pelo operador, sem consultar a rede automaticamente; não há conectores automáticos ou fornecimento de lugares/preços reais.
 - Listagem de categorias, busca municipal de lugares com fonte, texto e raio PostGIS, detalhe público do lugar e comparação de observações de preço disponíveis. Seleção de produtos observados e histórico de preços também disponíveis. Cadastro administrativo local de candidatos a lugares, mediante revisão independente. Submissão administrativa local de observações monetárias pendentes, mediante revisão independente. Interface web responsiva local de cidades, lugares, filtros geográficos manuais e preço observado. Taxonomia piloto própria de 21 categorias e submissão explícita de fontes inativas até revisão independente. Cadastro mestre local de produtos/serviços e equivalências explícitas por fonte mediante revisão independente. Provisionamento de lugares/preços reais com direitos confirmados, fluxo completo de moderação e clientes móveis permanecem pendências.
 - Os schemas iniciais de cidades, lugares e observações de preço estão em `apps/api/src/cidade360/modules/`.
-- O esquema geográfico inicial está em `infrastructure/database/migrations/0001_initial_schema.sql`; a migração 0002 registra proveniência municipal e permite fuso desconhecido nos novos municípios importados. A migração 0003 acrescenta chave e revisão cadastral de fontes e torna novas fontes inativas por padrão, preservando registros anteriores. A migração 0004 adiciona definições mestre e equivalências por fonte. A migração 0005 conserva snapshots municipais simplificados separados dos limites legados. Aplique as cinco em sequência no banco local, sem modificar registros existentes.
+- O esquema geográfico inicial está em `infrastructure/database/migrations/0001_initial_schema.sql`; a migração 0002 registra proveniência municipal e permite fuso desconhecido nos novos municípios importados. A migração 0003 acrescenta chave e revisão cadastral de fontes e torna novas fontes inativas por padrão, preservando registros anteriores. A migração 0004 adiciona definições mestre e equivalências por fonte. A migração 0005 conserva snapshots municipais simplificados separados dos limites legados. A migração 0006 acrescenta a proveniência de lugares públicos importados. Aplique as seis em sequência no banco local, sem modificar registros existentes.
 - A migração do CLI será gradual; nenhum comportamento legado deve ser removido sem testes de caracterização.
 
 ## Executar o comparador legado
@@ -264,3 +266,15 @@ lugares consulta o limite disponível sem sobrescrever os limites legados.
 A API distingue limite desconhecido, legado e snapshot simplificado, sem
 expor geometria. O limite simplificado não substitui divisa jurídica ou
 garantia de precisão; não se distribui a geometria oficial no repositório.
+
+
+### Importar instituições públicas
+
+O [guia de importação de lugares públicos](docs/database/IMPORTACAO_LUGARES_PUBLICOS.md)
+descreve a ingestão local de pacotes normalizados, com fonte pública e
+licença revisadas, geofence obrigatória, hashes, proveniência e aprovação
+individual. Repetições preservam os lugares; conflitos e dados inválidos
+desfazem o lote. Não há adaptador de fonte real nem lugares reais incluídos:
+a pesquisa SEMURB/CNES não confirmou licença específica de redistribuição,
+e os testes usam exclusivamente instituições fictícias. O projeto não
+está pronto para comercialização ou distribuição externa.

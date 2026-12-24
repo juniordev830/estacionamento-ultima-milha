@@ -4,7 +4,7 @@ from uuid import UUID
 from psycopg import sql
 
 from cidade360.modules.cities.repository import _readonly_connection
-from .schemas import CategorySummary, PlaceSummary
+from .schemas import CategorySummary, PlaceSummary, PlaceImportProvenance
 
 
 def list_categories(dsn: str, *, limit: int, offset: int) -> list[CategorySummary]:
@@ -78,3 +78,16 @@ def get_place(dsn: str, place_id: UUID) -> PlaceSummary | None:
             WHERE p.id=%s AND p.status='ACTIVE' AND c.is_active AND s.is_active
         """, (place_id,)).fetchone()
     return None if row is None else PlaceSummary.model_validate(row)
+
+def get_place_import_provenance(dsn: str, place_id: UUID) -> PlaceImportProvenance | None:
+    with _readonly_connection(dsn) as connection:
+        row = connection.execute("""
+            SELECT p.id AS place_id,i.dataset_url,i.dataset_version,i.license_url,i.attribution,
+                   i.upstream_sha256,i.payload_sha256,i.retrieved_at,i.imported_at
+            FROM public.places p
+            JOIN public.categories c ON c.id=p.category_id AND c.is_active
+            JOIN public.data_sources s ON s.id=p.source_id AND s.is_active
+            LEFT JOIN public.public_place_imports i ON i.place_id=p.id AND i.source_id=p.source_id
+            WHERE p.id=%s AND p.status='ACTIVE'
+        """,(place_id,)).fetchone()
+    return None if row is None else PlaceImportProvenance.model_validate(row)
