@@ -101,3 +101,14 @@ class ProductSummary(BaseModel):
     item_name: str
     currency: str
     unit: str
+
+
+class ProductMaster(BaseModel):
+    """Independently reviewed canonical definition; no inferred equivalence."""
+
+    id: UUID
+    product_key: str
+    category_id: UUID
+    name: str
+    variant: str
+    unit: str

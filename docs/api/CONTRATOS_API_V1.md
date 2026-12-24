@@ -198,3 +198,23 @@ registrada, os cinco campos de proveniência são nulos; para UUID inexistente,
 preservar o contrato de listagem e detalhe existentes. A data de coleta é uma
 declaração do operador e o hash identifica os bytes validados, não prova
 criptográfica de origem ou de atualização oficial do cadastro atual.
+
+### Definições mestre (consulta opt-in)
+
+- `GET /api/v1/product-masters?limit=20&offset=0`: máximo 100, lista
+  `id, product_key, category_id, name, variant, unit` de definições ativas
+  e revisadas, de categoria ativa. Vazio não significa inexistência de
+  produtos no mundo real.
+- `GET /api/v1/product-masters/{productId}/prices?city_id=<UUID>&currency=BRL`:
+  paginação `limit`/ `offset`, moeda ASCII maiúscula obrigatória,
+  retorno no mesmo contrato das observações comparáveis anteriores. Filtra
+  pelas equivalências ativas revisadas da definição, vinculadas à fonte,
+  chave e unidade exatas e ao início de vigência declarado. Não associa
+  observações de fontes sem vínculo nem observações anteriores à vigência.
+  Uma definição ausente/inativa retorna lista vazia.
+- Sem banco ou migração/permissões necessárias: HTTP 503 com
+  `PRICE_CATALOG_UNAVAILABLE`. Respostas sem cache. A justificativa privada
+  de revisão não é exposta.
+
+Veja [cadastro mestre](../database/PRODUTOS_MESTRE.md). A comparação legada
+por chave observada permanece independente e não realiza inferência semântica.

@@ -14,3 +14,7 @@ GRANT SELECT (id, place_id, source_id, item_name, normalized_item_key, amount, c
     ON TABLE public.price_observations TO cidade360_reader;
 GRANT SELECT (id,source_url,payload_sha256,record_count,retrieved_at,imported_at)
     ON public.ibge_municipal_imports TO cidade360_reader;
+GRANT SELECT(id,product_key,category_id,name,variant,unit,is_active,reviewed_at)
+    ON public.product_masters TO cidade360_reader;
+GRANT SELECT(id,product_id,source_id,item_key,unit,observed_from,is_active,reviewed_at)
+    ON public.product_equivalences TO cidade360_reader;

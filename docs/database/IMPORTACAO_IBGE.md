@@ -24,7 +24,7 @@ de municípios nem garantia de cobertura futura.
 
 ## Preparar banco e obter snapshot
 
-Para a importação municipal, aplique as migrações 0001 e 0002, nessa ordem; para o catálogo completo, aplique também 0003. Use banco de desenvolvimento
+Para a importação municipal, aplique as migrações 0001 e 0002, nessa ordem; para o catálogo completo, aplique também 0003 e 0004. Use banco de desenvolvimento
 local selecionado pelo operador. A migração 0002 pode ser reaplicada ao esquema conhecido; não corrige divergências manuais. A segunda não altera fuso, nomes, coordenadas,
 limites, IDs ou timestamps existentes. A conexão de leitura precisa das
 colunas já autorizadas mais `cities.ibge_import_id` e

@@ -64,5 +64,13 @@ CLI, `reviewed_at` e `review_basis`. As fontes novas passam a usar
 Uma fonte com chave de registro só pode ficar ativa se tiver revisão e
 justificativa preenchidas. A justificativa administrativa não integra a
 projeção pública. A taxonomia piloto usa a hierarquia já existente de
-categorias; não há tabelas novas para produto mestre. Veja
+categorias. Veja
 [provisionamento](PROVISIONAMENTO_CATALOGO.md).
+
+### Migração 0004: produto mestre
+
+Definições de produto e vínculos fonte/chave/unidade têm aprovação separada.
+A FK composta evita divergência de unidade entre vínculo e mestre. A chave
+neutra é única; cada trio fonte/chave/unidade é único, sem remapeamento
+automático. Observações legadas permanecem inalteradas. Consulte
+[produto mestre](PRODUTOS_MESTRE.md).
