@@ -51,10 +51,18 @@ class PublicPlaceIntegration(unittest.TestCase):
         self.assertEqual(json.loads(submit().stdout)["preserved"],1)
         self.assertEqual(submit({"records":[record|{"name":"Mudança fictícia"}]}).returncode,2)
         self.assertEqual(ledger(),old)
+        # A valid row must survive a later rejected out-of-bound batch.
+        outside = record|{"provider_id":"fixture-outside-later","longitude":-35.3}
+        self.assertEqual(submit({"records":[record,outside]}).returncode,2)
+        self.assertEqual(ledger(),old)
         client=TestClient(app)
         path=f"/api/v1/places/{place_id}"
         self.assertEqual(client.get(path).status_code,404)
         self.assertEqual(client.get(path+"/import-provenance").status_code,404)
+        listed = client.get("/api/v1/places",params={"city_id":city,
+            "category_id":"82000000-0000-0000-0000-000000000001"})
+        self.assertEqual(listed.status_code,200)
+        self.assertEqual(listed.json(),[])
         with psycopg.connect(writer) as conn:
             for statement in ("UPDATE public.places SET status='ACTIVE'",
                               "INSERT INTO public.places(status) VALUES('ACTIVE')",
