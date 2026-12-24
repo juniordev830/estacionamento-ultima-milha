@@ -6,10 +6,9 @@ import unicodedata
 from uuid import UUID, uuid4
 
 import psycopg
-from psycopg.conninfo import conninfo_to_dict
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
-MAX_BYTES = 16_384
+from cidade360.local_submission import MAX_BYTES, read_submission, validate_local_dsn
 
 
 class PlaceSubmission(BaseModel):
@@ -39,29 +38,8 @@ class PlaceSubmission(BaseModel):
         return value
 
 
-def _unique_fields(pairs):
-    result = {}
-    for key, value in pairs:
-        if key in result:
-            raise ValueError("Chave JSON duplicada.")
-        result[key] = value
-    return result
-
-
 def parse_submission(raw):
-    if len(raw) > MAX_BYTES:
-        raise ValueError("Entrada excede o limite.")
-    return PlaceSubmission.model_validate(json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_fields))
-
-
-def validate_local_dsn(dsn):
-    settings = conninfo_to_dict(dsn)
-    if (settings.get("host") != "127.0.0.1"
-            or settings.get("hostaddr") not in (None, "127.0.0.1")
-            or "service" in settings
-            or not settings.get("dbname") or not settings.get("user")):
-        raise ValueError("Banco local não configurado.")
-    return settings
+    return PlaceSubmission.model_validate(read_submission(raw))
 
 
 def insert_pending(dsn, item: PlaceSubmission):

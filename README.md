@@ -24,6 +24,7 @@ flowchart TD
     Places("Consultas de categorias e lugares<br/>modules/places/repository.py")
     Prices("Seleção, histórico e comparação de preços<br/>modules/pricing/repository.py")
     Submit("Operador local<br/>cidade360.register_place")
+    SubmitPrice("Operador local de preços<br/>cidade360.register_price")
     DB("PostgreSQL e PostGIS<br/>cities, categories, places, data_sources, price_observations")
     Input -->|"alimenta"| CLI
     CLI -->|"compara e emite"| Out
@@ -33,12 +34,13 @@ flowchart TD
     API -->|"valida e delega a"| Places
     Places -->|"filtra e mede distância"| DB
     Submit -->|"insere candidato pendente"| DB
+    SubmitPrice -->|"insere observação pendente"| DB
     API -->|"valida e delega a"| Prices
     Prices -->|"compara mesma moeda e unidade"| DB
   end
   classDef card fill:#f1f3ff,stroke:#8b80ad,color:#222440
   classDef output fill:#e6f4ea,stroke:#82a993,color:#20362b
-  class Input,CLI,Out,HTTP,API,Repo,Places,Prices,Submit card
+  class Input,CLI,Out,HTTP,API,Repo,Places,Prices,Submit,SubmitPrice card
   class DB output
   style MAPA fill:#e4e8fb,stroke:#9b8cba,color:#232642
   linkStyle default stroke:#51466e,stroke-width:2px
@@ -58,7 +60,7 @@ flowchart TD
 - O comparador original de estacionamentos permanece disponível no CLI (`app.py`).
 - A fundação da API FastAPI está em `apps/api/`: saúde, prontidão, metadados, catálogo municipal e detalhe, com filtros de nome, UF e código IBGE.
 - O catálogo requer dados provisionados em PostgreSQL/PostGIS; não há integração com fontes reais nesta versão.
-- Listagem de categorias, busca municipal de lugares com fonte, texto e raio PostGIS, detalhe público do lugar e comparação de observações de preço disponíveis. Seleção de produtos observados e histórico de preços também disponíveis. Cadastro administrativo local de candidatos a lugares, mediante revisão independente. Cadastro de produtos/serviços, observações de preço, importação de dados, fluxo completo de moderação e interface web permanecem pendências.
+- Listagem de categorias, busca municipal de lugares com fonte, texto e raio PostGIS, detalhe público do lugar e comparação de observações de preço disponíveis. Seleção de produtos observados e histórico de preços também disponíveis. Cadastro administrativo local de candidatos a lugares, mediante revisão independente. Submissão administrativa local de observações monetárias pendentes, mediante revisão independente. Cadastro mestre de produtos/serviços, importação de dados, fluxo completo de moderação e interface web permanecem pendências.
 - Os schemas iniciais de cidades, lugares e observações de preço estão em `apps/api/src/cidade360/modules/`.
 - O esquema geográfico inicial está em `infrastructure/database/migrations/0001_initial_schema.sql`.
 - A migração do CLI será gradual; nenhum comportamento legado deve ser removido sem testes de caracterização.
@@ -182,3 +184,12 @@ a função de submissão de menor privilégio e a variável separada de conexão
 use o [guia de cadastro e revisão](docs/database/CADASTRO_LOCAL.md).
 A entrada aceita apenas nome público, município, categoria, fonte e ponto
 geográfico. A API leitora não publica candidatos antes da revisão independente.
+
+### Submissão administrativa local de observações de preço
+
+O [guia de submissão de preços](docs/database/CADASTRO_PRECOS_LOCAL.md) explica
+como utilizar a identidade de escrita separada em PostgreSQL local. A CLI
+aceita valor decimal em string, chave, moeda e unidade exatas, fonte e instantes
+explícitos; insere uma observação pendente sem sobrescrever o histórico.
+A leitura não muda até a revisão independente. A comparação continua exigindo
+fonte não estimada e validade futura explícita, sem prometer preço atual.

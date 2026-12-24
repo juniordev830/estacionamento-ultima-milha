@@ -69,6 +69,8 @@ jobs:
           CITY_READER_TEST_PASSWORD: ci-disposable-reader
           CITY_REGISTRATION_TEST_PASSWORD: ci-disposable-submitter
           CITY_REVIEWER_TEST_PASSWORD: ci-disposable-reviewer
+          CITY_PRICE_WRITER_TEST_PASSWORD: ci-disposable-price-writer
+          CITY_PRICE_REVIEWER_TEST_PASSWORD: ci-disposable-price-reviewer
           PYTHONPATH: apps/api/src
         run: |
           python -m pip install -r requirements-dev.txt
@@ -82,3 +84,8 @@ jobs:
           export CIDADE360_REGISTRATION_DSN="host=127.0.0.1 port=$POSTGIS_PORT dbname=cidade360_ci user=cidade360_submitter_test password=$CITY_REGISTRATION_TEST_PASSWORD"
           export CIDADE360_TEST_REVIEWER_DSN="host=127.0.0.1 port=$POSTGIS_PORT dbname=cidade360_ci user=cidade360_reviewer_test password=$CITY_REVIEWER_TEST_PASSWORD"
           python -m unittest discover -s apps/api/registration_integration -v
+          docker exec -i "$POSTGIS_CONTAINER" psql -X -U postgres -d cidade360_ci -v ON_ERROR_STOP=1 < infrastructure/database/register_prices_role.sql
+          docker exec -i "$POSTGIS_CONTAINER" psql -X -U postgres -d cidade360_ci -v ON_ERROR_STOP=1 -v price_writer_password="$CITY_PRICE_WRITER_TEST_PASSWORD" -v price_reviewer_password="$CITY_PRICE_REVIEWER_TEST_PASSWORD" < infrastructure/database/tests/price_registration_fixture.sql
+          export CIDADE360_PRICE_REGISTRATION_DSN="host=127.0.0.1 port=$POSTGIS_PORT dbname=cidade360_ci user=cidade360_price_writer_test password=$CITY_PRICE_WRITER_TEST_PASSWORD"
+          export CIDADE360_TEST_PRICE_REVIEWER_DSN="host=127.0.0.1 port=$POSTGIS_PORT dbname=cidade360_ci user=cidade360_price_reviewer_test password=$CITY_PRICE_REVIEWER_TEST_PASSWORD"
+          python -m unittest discover -s apps/api/price_registration_integration -v
