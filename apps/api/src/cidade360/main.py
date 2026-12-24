@@ -11,8 +11,11 @@ from pydantic import AfterValidator, BaseModel
 
 from cidade360.modules.cities.repository import get_city, list_cities
 from cidade360.modules.cities.schemas import CityCreate, CitySummary
-from cidade360.modules.places.repository import list_categories, list_places
+from cidade360.modules.places.repository import get_place, list_categories, list_places
 from cidade360.modules.places.schemas import CategorySummary, PlaceSummary
+
+from cidade360.modules.pricing.repository import compare_prices
+from cidade360.modules.pricing.schemas import PriceComparison
 
 API_VERSION = "v1"
 PRODUCT_VERSION = "0.1.0"
@@ -188,11 +191,48 @@ def places(
         return place_catalog_unavailable()
 
 
+@api_router.get("/places/{placeId}", response_model=PlaceSummary, tags=["places"])
+def place_detail(place_id: Annotated[UUID, Path(alias="placeId")]):
+    dsn = os.environ.get("CIDADE360_DATABASE_DSN", "").strip()
+    if not dsn:
+        return place_catalog_unavailable()
+    try:
+        result = get_place(dsn, place_id)
+    except DatabaseError:
+        return place_catalog_unavailable()
+    if result is None:
+        return JSONResponse(status_code=404, content={
+            "error": {"code": "PLACE_NOT_FOUND", "message": "Lugar não encontrado."}
+        })
+    return result
+
+
+@api_router.get("/prices/compare", response_model=list[PriceComparison], tags=["pricing"])
+def prices_compare(
+    city_id: UUID,
+    item_key: Annotated[CityNameQuery, Query(max_length=180)],
+    unit: Annotated[CityNameQuery, Query(max_length=40)],
+    currency: Annotated[str, Query(pattern=r"^[A-Z]{3}$", min_length=3, max_length=3)],
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    offset: Annotated[int, Query(ge=0, le=100_000)] = 0,
+):
+    dsn = os.environ.get("CIDADE360_DATABASE_DSN", "").strip()
+    try:
+        if dsn:
+            return compare_prices(dsn, city_id=city_id, item_key=item_key, unit=unit,
+                                  currency=currency, limit=limit, offset=offset)
+    except DatabaseError:
+        pass
+    return JSONResponse(status_code=503, content={
+        "error": {"code": "PRICE_CATALOG_UNAVAILABLE", "message": "Catálogo de preços indisponível."}
+    })
+
+
 app = FastAPI(
     title="Cidade 360 API",
     summary="API de inteligência urbana e descoberta de cidades.",
     description=(
-        "API central do Cidade 360: saúde, metadados, cidades, categorias e lugares."
+        "API central do Cidade 360: saúde, metadados, cidades, categorias, lugares e preços observados."
     ),
     version=PRODUCT_VERSION,
     openapi_url=f"/api/{API_VERSION}/openapi.json",
@@ -202,7 +242,9 @@ app = FastAPI(
 @app.middleware("http")
 async def do_not_cache_places(request: Request, call_next):
     response = await call_next(request)
-    if request.url.path.rstrip("/") == f"/api/{API_VERSION}/places":
+    if (request.url.path.rstrip("/") == f"/api/{API_VERSION}/places"
+            or request.url.path.startswith(f"/api/{API_VERSION}/places/")
+            or request.url.path.rstrip("/") == f"/api/{API_VERSION}/prices/compare"):
         response.headers["Cache-Control"] = "no-store"
     return response
 

@@ -61,3 +61,20 @@ def list_places(dsn: str, *, city_id: UUID, category_id: UUID | None = None,
     with _readonly_connection(dsn) as connection:
         rows = connection.execute(statement, params + filters + [limit, offset]).fetchall()
     return [PlaceSummary.model_validate(row) for row in rows]
+
+
+def get_place(dsn: str, place_id: UUID) -> PlaceSummary | None:
+    with _readonly_connection(dsn) as connection:
+        row = connection.execute("""
+            SELECT p.id, p.city_id, p.category_id, p.name, p.address,
+                   ST_Y(p.location::geometry) AS latitude,
+                   ST_X(p.location::geometry) AS longitude,
+                   NULL::double precision AS distance_m, p.last_verified_at, p.updated_at,
+                   jsonb_build_object('id',s.id,'name',s.name,'source_type',s.source_type,
+                    'attribution',s.attribution,'license_url',s.license_url,'terms_url',s.terms_url) AS source
+            FROM public.places p
+            JOIN public.categories c ON c.id=p.category_id
+            JOIN public.data_sources s ON s.id=p.source_id
+            WHERE p.id=%s AND p.status='ACTIVE' AND c.is_active AND s.is_active
+        """, (place_id,)).fetchone()
+    return None if row is None else PlaceSummary.model_validate(row)
