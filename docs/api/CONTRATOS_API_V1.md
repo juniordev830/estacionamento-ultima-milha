@@ -130,3 +130,13 @@ trecho literal do nome, sem distinção de caixa e sem remover acentos. A busca
 é aplicada antes da ordenação e da paginação e pode ser combinada com a UF.
 Um termo vazio ou inválido retorna HTTP 422; sem correspondências, HTTP 200 e
 um array vazio. O formato de resposta continua o mesmo.
+
+### Filtro por código IBGE
+
+Use `GET /api/v1/cities?ibge_code=9900004` (exemplo fictício).
+O valor deve conter exatamente sete dígitos ASCII e é comparado como texto,
+sem remoção de zeros iniciais. Ausência de correspondência retorna HTTP 200
+com array vazio; códigos nulos no catálogo não correspondem. Valor inválido
+retorna HTTP 422 antes da consulta. O filtro é combinado por interseção com
+nome e UF, antes da ordenação e da página. A API não verifica se o código foi
+atribuído pelo IBGE: a consulta usa exclusivamente o catálogo local.

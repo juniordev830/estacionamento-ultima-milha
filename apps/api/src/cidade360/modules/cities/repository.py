@@ -25,6 +25,7 @@ def _readonly_connection(dsn: str):
 def list_cities(
     dsn: str, *, limit: int | None = None, offset: int = 0,
     state_code: str | None = None, name_query: str | None = None,
+    ibge_code: str | None = None,
 ) -> list[CitySummary]:
     predicates = []
     parameters = []
@@ -34,6 +35,9 @@ def list_cities(
     if name_query is not None:
         predicates.append(sql.SQL("strpos(lower(name), lower(%s)) > 0"))
         parameters.append(name_query)
+    if ibge_code is not None:
+        predicates.append(sql.SQL("ibge_code = %s"))
+        parameters.append(ibge_code)
     predicate = sql.SQL("WHERE ") + sql.SQL(" AND ").join(predicates) if predicates else sql.SQL("")
     parameters.extend((limit, offset))
     statement = sql.SQL("""

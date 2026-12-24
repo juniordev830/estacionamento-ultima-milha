@@ -48,7 +48,9 @@ flowchart TD
 ## Estado atual
 
 - O comparador original de estacionamentos permanece disponível no CLI (`app.py`).
-- A fundação da API FastAPI está em `apps/api/`.
+- A fundação da API FastAPI está em `apps/api/`: saúde, prontidão, metadados, catálogo municipal e detalhe, com filtros de nome, UF e código IBGE.
+- O catálogo requer dados provisionados em PostgreSQL/PostGIS; não há integração com fontes reais nesta versão.
+- Pesquisa de lugares, preços, categorias e interface web permanecem pendências do MVP descrito nos requisitos.
 - Os schemas iniciais de cidades, lugares e observações de preço estão em `apps/api/src/cidade360/modules/`.
 - O esquema geográfico inicial está em `infrastructure/database/migrations/0001_initial_schema.sql`.
 - A migração do CLI será gradual; nenhum comportamento legado deve ser removido sem testes de caracterização.
@@ -103,6 +105,10 @@ continua com os mesmos campos e, sem esses parâmetros, a lista continua
 completa. Para buscar pelo nome e filtrar por UF, use
 `/api/v1/cities?q=Natal&state_code=RN&limit=20`. O termo busca um trecho literal
 do nome, ignora maiúsculas e minúsculas, mas distingue acentos.
+Para encontrar um município pelo código IBGE presente no catálogo, use
+`/api/v1/cities?ibge_code=9900004` (código fictício da suíte de integração).
+O filtro compara exatamente sete dígitos ASCII, preserva zeros iniciais
+e pode ser combinado com nome, UF e paginação.
 Limites e consistência entre chamadas estão no
 [contrato da API](docs/api/CONTRATOS_API_V1.md).
 
