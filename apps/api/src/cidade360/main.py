@@ -7,6 +7,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, FastAPI, Path, Query, HTTPException, Request
 from fastapi.responses import JSONResponse
+from fastapi.exceptions import RequestValidationError
 from psycopg import Error as DatabaseError
 from pydantic import AfterValidator, AwareDatetime, BaseModel, BeforeValidator
 
@@ -378,6 +379,22 @@ app = FastAPI(
     docs_url=f"/api/{API_VERSION}/docs",
     redoc_url=f"/api/{API_VERSION}/redoc",
 )
+@app.exception_handler(RequestValidationError)
+async def private_validation_errors(_request: Request, exc: RequestValidationError):
+    # Validation of public query/path parameters must not reflect personal
+    # coordinates, search text or malformed identifiers into error bodies.
+    # Preserve the standard detail/loc/type shape without input, context or
+    # exception text (which may itself include the rejected value).
+    return JSONResponse(
+        status_code=422,
+        content={"detail": [
+            {"loc": list(error["loc"]), "type": error["type"], "msg": "Entrada inválida."}
+            for error in exc.errors()
+        ]},
+        headers={"Cache-Control": "no-store"},
+    )
+
+
 @app.middleware("http")
 async def do_not_cache_places(request: Request, call_next):
     response = await call_next(request)
