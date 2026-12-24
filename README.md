@@ -26,6 +26,7 @@ flowchart TD
     Prices("Seleção, histórico e comparação de preços<br/>modules/pricing/repository.py")
     Submit("Operador local<br/>cidade360.register_place")
     SubmitPrice("Operador local de preços<br/>cidade360.register_price")
+    IBGE("Importador local de municípios<br/>cidade360.import_ibge")
     DB("PostgreSQL e PostGIS<br/>cities, categories, places, data_sources, price_observations")
     Input -->|"alimenta"| CLI
     CLI -->|"compara e emite"| Out
@@ -37,12 +38,13 @@ flowchart TD
     Places -->|"filtra e mede distância"| DB
     Submit -->|"insere candidato pendente"| DB
     SubmitPrice -->|"insere observação pendente"| DB
+    IBGE -->|"insere códigos novos + proveniência"| DB
     API -->|"valida e delega a"| Prices
     Prices -->|"compara mesma moeda e unidade"| DB
   end
   classDef card fill:#f1f3ff,stroke:#8b80ad,color:#222440
   classDef output fill:#e6f4ea,stroke:#82a993,color:#20362b
-  class Input,CLI,Out,WEB,HTTP,API,Repo,Places,Prices,Submit,SubmitPrice card
+  class Input,CLI,Out,WEB,HTTP,API,Repo,Places,Prices,Submit,SubmitPrice,IBGE card
   class DB output
   style MAPA fill:#e4e8fb,stroke:#9b8cba,color:#232642
   linkStyle default stroke:#51466e,stroke-width:2px
@@ -61,10 +63,10 @@ flowchart TD
 
 - O comparador original de estacionamentos permanece disponível no CLI (`app.py`).
 - A fundação da API FastAPI está em `apps/api/`: saúde, prontidão, metadados, catálogo municipal e detalhe, com filtros de nome, UF e código IBGE.
-- O catálogo requer dados provisionados em PostgreSQL/PostGIS; não há integração com fontes reais nesta versão.
-- Listagem de categorias, busca municipal de lugares com fonte, texto e raio PostGIS, detalhe público do lugar e comparação de observações de preço disponíveis. Seleção de produtos observados e histórico de preços também disponíveis. Cadastro administrativo local de candidatos a lugares, mediante revisão independente. Submissão administrativa local de observações monetárias pendentes, mediante revisão independente. Interface web responsiva local de cidades, lugares, filtros geográficos manuais e preço observado. Cadastro mestre de produtos/serviços, importação de dados, fluxo completo de moderação e clientes móveis permanecem pendências.
+- O catálogo requer dados provisionados em PostgreSQL/PostGIS. A CLI de importação municipal aceita snapshots oficiais IBGE Localidades conferidos pelo operador, sem consultar a rede automaticamente; não há conectores automáticos ou fornecimento de lugares/preços reais.
+- Listagem de categorias, busca municipal de lugares com fonte, texto e raio PostGIS, detalhe público do lugar e comparação de observações de preço disponíveis. Seleção de produtos observados e histórico de preços também disponíveis. Cadastro administrativo local de candidatos a lugares, mediante revisão independente. Submissão administrativa local de observações monetárias pendentes, mediante revisão independente. Interface web responsiva local de cidades, lugares, filtros geográficos manuais e preço observado. Cadastro mestre de produtos/serviços, provisionamento de categorias e lugares/preços reais, fluxo completo de moderação e clientes móveis permanecem pendências.
 - Os schemas iniciais de cidades, lugares e observações de preço estão em `apps/api/src/cidade360/modules/`.
-- O esquema geográfico inicial está em `infrastructure/database/migrations/0001_initial_schema.sql`.
+- O esquema geográfico inicial está em `infrastructure/database/migrations/0001_initial_schema.sql`; a migração 0002 registra proveniência municipal e permite fuso desconhecido nos novos municípios importados. Aplique ambas em sequência no banco local, sem modificar dados existentes.
 - A migração do CLI será gradual; nenhum comportamento legado deve ser removido sem testes de caracterização.
 
 ## Executar o comparador legado
@@ -106,7 +108,7 @@ PYTHONPATH=apps/api/src python -m uvicorn cidade360.main:app --host 127.0.0.1 --
 - Health: `http://127.0.0.1:8000/api/v1/health`
 - Readiness: `http://127.0.0.1:8000/api/v1/ready` (consulta limitada de leitura ao catálogo)
 - Metadados: `http://127.0.0.1:8000/api/v1/meta`
-- Catálogo: `http://127.0.0.1:8000/api/v1/cities`; detalhe de um UUID: `/api/v1/cities/{cityId}`.
+- Catálogo: `http://127.0.0.1:8000/api/v1/cities`; detalhe de um UUID: `/api/v1/cities/{cityId}`; proveniência: `/api/v1/cities/{cityId}/provenance`.
 - Swagger: `http://127.0.0.1:8000/api/v1/docs`
 - OpenAPI: `http://127.0.0.1:8000/api/v1/openapi.json`
 
@@ -212,3 +214,13 @@ desabilitados nesta interface local, pois o filtro envia parâmetros de consulta
 Veja [guia de execução e testes de navegador](docs/architecture/CATALOGO_WEB_LOCAL.md).
 A interface não é um cliente móvel publicado nem inclui contas, administração,
 reservas, fontes reais ou rotas novas; o comparador CLI original continua separado.
+
+### Provisionar municípios com fonte oficial
+
+Use o [guia de importação municipal IBGE](docs/database/IMPORTACAO_IBGE.md).
+A CLI valida um snapshot local, calcula SHA-256, informa cobertura por UF e
+permite uma aplicação explícita no banco local com identidade de menor
+privilégio. Não altera cidades existentes, não infere fuso, coordenadas,
+limites municipais ou dados comerciais. A data declarada da coleta e o hash
+ficam associados aos novos municípios; a API expõe proveniência separadamente.
+O arquivo de dados oficial não acompanha o repositório.

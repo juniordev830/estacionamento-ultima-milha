@@ -1,5 +1,6 @@
 """Contratos de entrada e saída para cidades brasileiras."""
 
+from datetime import datetime
 from typing import ClassVar
 from uuid import UUID
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -70,3 +71,13 @@ class CitySummary(BaseModel):
     state_code: str
     country_code: str = "BR"
     ibge_code: str | None = None
+
+
+class CityProvenance(BaseModel):
+    """Source metadata for an imported municipality, absent for older records."""
+    city_id: UUID
+    source_url: str | None
+    payload_sha256: str | None
+    record_count: int | None
+    retrieved_at: datetime | None
+    imported_at: datetime | None

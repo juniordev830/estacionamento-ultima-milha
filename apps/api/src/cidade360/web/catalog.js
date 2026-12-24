@@ -160,7 +160,17 @@ async function selectCity(city) {
   searchProducts();
   try {
     const detail = await api("cities/" + encodeURIComponent(city.id), {}, operation.signal);
-    if (operation === cityRequest) byId("selected-city").textContent = cityFields(detail);
+    if (operation !== cityRequest) return;
+    byId("selected-city").textContent = cityFields(detail);
+    try {
+      const origin = await api("cities/" + encodeURIComponent(city.id) + "/provenance", {}, operation.signal);
+      if (operation !== cityRequest) return;
+      byId("selected-city").textContent += origin.source_url
+        ? " · Fonte municipal: IBGE Localidades · Coletado em " + origin.retrieved_at
+        : " · Proveniência municipal não registrada";
+    } catch (error) {
+      if (operation === cityRequest) byId("selected-city").textContent += " · Proveniência indisponível";
+    }
   } catch (error) {
     if (operation === cityRequest) byId("selected-city").textContent = cityFields(city) + " · detalhe indisponível";
   }

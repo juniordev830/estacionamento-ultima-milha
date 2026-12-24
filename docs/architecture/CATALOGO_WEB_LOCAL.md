@@ -71,3 +71,8 @@ ausência de requests externos, erros JavaScript e overflow horizontal
 nessas duas dimensões. Os fixtures não representam cidades ou preços reais.
 Teste não substitui auditoria completa de acessibilidade, aparelhos físicos,
 navegadores alternativos ou teste de produção.
+
+O detalhe de município pode mostrar a proveniência IBGE e instante de coleta
+quando a migração 0002 e as permissões de leitura correspondentes estão
+presentes. Para os registros antigos, informa que a origem não foi
+registrada; se indisponível, não inventa origem.
