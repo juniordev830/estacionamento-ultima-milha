@@ -7,7 +7,7 @@ import psycopg
 from psycopg import sql
 from psycopg.rows import dict_row
 
-from .schemas import CitySummary
+from .schemas import CityProvenance, CitySummary
 
 
 @contextmanager
@@ -61,3 +61,15 @@ def get_city(dsn: str, city_id: UUID) -> CitySummary | None:
             WHERE id = %s
         """, (city_id,)).fetchone()
     return None if record is None else CitySummary.model_validate(record)
+
+
+def get_city_provenance(dsn: str, city_id: UUID) -> CityProvenance | None:
+    with _readonly_connection(dsn) as connection:
+        record = connection.execute("""
+            SELECT c.id AS city_id,i.source_url,i.payload_sha256,i.record_count,
+                   i.retrieved_at,i.imported_at
+            FROM public.cities c
+            LEFT JOIN public.ibge_municipal_imports i ON i.id=c.ibge_import_id
+            WHERE c.id=%s
+        """, (city_id,)).fetchone()
+    return None if record is None else CityProvenance.model_validate(record)

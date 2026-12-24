@@ -10,8 +10,8 @@ from fastapi.responses import JSONResponse
 from psycopg import Error as DatabaseError
 from pydantic import AfterValidator, AwareDatetime, BaseModel, BeforeValidator
 
-from cidade360.modules.cities.repository import get_city, list_cities
-from cidade360.modules.cities.schemas import CityCreate, CitySummary
+from cidade360.modules.cities.repository import get_city, get_city_provenance, list_cities
+from cidade360.modules.cities.schemas import CityCreate, CityProvenance, CitySummary
 from cidade360.modules.places.repository import get_place, list_categories, list_places
 from cidade360.modules.places.schemas import CategorySummary, PlaceSummary
 
@@ -158,6 +158,23 @@ def city_detail(city_id: Annotated[UUID, Path(alias="cityId")]) -> CitySummary |
             "error": {"code": "CITY_NOT_FOUND", "message": "Cidade não encontrada."}
         })
     return city
+
+
+@api_router.get("/cities/{cityId}/provenance", response_model=CityProvenance, tags=["cities"])
+def city_provenance(city_id: Annotated[UUID, Path(alias="cityId")]):
+    """Snapshot origin; older municipalities explicitly return null provenance."""
+    dsn = os.environ.get("CIDADE360_DATABASE_DSN", "").strip()
+    if not dsn:
+        return catalog_unavailable()
+    try:
+        result = get_city_provenance(dsn, city_id)
+    except DatabaseError:
+        return catalog_unavailable()
+    if result is None:
+        return JSONResponse(status_code=404, content={
+            "error": {"code": "CITY_NOT_FOUND", "message": "Cidade não encontrada."}
+        })
+    return result
 
 
 def place_catalog_unavailable() -> JSONResponse:

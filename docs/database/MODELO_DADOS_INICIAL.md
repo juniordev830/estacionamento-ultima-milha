@@ -45,3 +45,13 @@ A migração `infrastructure/database/migrations/0001_initial_schema.sql` requer
 ### Verificação da migração
 
 O job `Cidade 360 PostGIS migration` no GitHub Actions aplica a migração em um banco descartável e vazio, criado a partir de `template0`. O teste verifica as seis tabelas, os índices espaciais GiST e uma consulta de distância com dados fictícios, revertidos ao final. A verificação não usa segredos de produção nem conecta a API ao banco.
+
+### Migração 0002: proveniência municipal
+
+A tabela `ibge_municipal_imports` registra hash exato SHA-256 do snapshot,
+quantidade, URL oficial, instante declarado de coleta e instante de importação
+do banco. A coluna opcional `cities.ibge_import_id` identifica a importação
+original de cada cidade nova; cidades antigas não são alteradas. O campo
+`timezone` passa a aceitar NULL quando desconhecido; o
+default histórico de cadastro manual não foi alterado. O importador explicita
+NULL, e não infere limites municipais. Consulte o [guia](IMPORTACAO_IBGE.md).

@@ -187,3 +187,14 @@ Escolhe a observação verificada mais recente elegível por lugar (desempate UU
 - `GET /api/v1/places/{placeId}/prices?item_key=cafe&unit=unidade&currency=BRL`: histórico de uma série, sem misturar moeda/unidade. Ordenação por instante de observação descendente e UUID. `observed_from` (inclusivo) e `observed_before` (exclusivo) opcionais, com fuso horário; início deve ser anterior ao fim. Cada linha contém valor decimal como string, identificação do lugar, moeda/unidade, observação/validade, fonte/atribuição/licença/termos e estado. Status VERIFIED ou STALE e fonte ESTIMATED podem aparecer; não os trate como confirmação de preço atual. Entradas pendentes/rejeitadas, observações futuras e lugares/categorias/fontes inativas não são expostos.
 
 Ambos aceitam limite 1–100 (padrão 50) e offset 0–100000; catálogo vazio ou lugar inexistente/inativo retorna 200 []; filtros inválidos retornam 422; falha de leitura retorna 503 PRICE_CATALOG_UNAVAILABLE. No-store inclusive erros tratados; sem escrita, consulta de provedores ou mudança na política de comparação vigente.
+
+### Proveniência de município
+
+`GET /api/v1/cities/{cityId}/provenance` (migração 0002) retorna
+`city_id`, `source_url`, `payload_sha256`, `record_count`,
+`retrieved_at` e `imported_at`. Para cidade preexistente sem importação
+registrada, os cinco campos de proveniência são nulos; para UUID inexistente,
+404; sem acesso à migração ou banco, 503 genérico. A consulta é separada para
+preservar o contrato de listagem e detalhe existentes. A data de coleta é uma
+declaração do operador e o hash identifica os bytes validados, não prova
+criptográfica de origem ou de atualização oficial do cadastro atual.
