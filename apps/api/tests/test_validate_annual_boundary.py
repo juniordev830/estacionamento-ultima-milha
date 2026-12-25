@@ -73,3 +73,14 @@ class AnnualBoundaryTests(unittest.TestCase):
     def test_v3_parser_does_not_accept_annual_shape(self):
         with self.assertRaises(ValueError):
             parse_boundary(fixture_geometry(), "2499901")
+
+    def test_apply_requires_reviewed_payload_and_local_dsn(self):
+        geometry, report = {}, {"payload_sha256":"1"*64}
+        with patch.object(annual, "convert_annual", return_value=(geometry,report)), \
+                patch.object(annual, "store_annual") as store:
+            for args, dsn in (([], ""), (["--expected-payload-sha256","1"*64], "host=remote")):
+                out, err = io.StringIO(), io.StringIO()
+                self.assertEqual(annual.run(["--ibge-code","2499901","--apply",*args],
+                                            io.BytesIO(b"fake"),out,err,dsn),2)
+                self.assertEqual(out.getvalue(),"")
+            store.assert_not_called()

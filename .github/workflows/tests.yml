@@ -72,6 +72,8 @@ jobs:
           docker exec -i "$POSTGIS_CONTAINER" psql -X -U postgres -d cidade360_ci -v ON_ERROR_STOP=1 < infrastructure/database/migrations/0005_municipal_boundaries.sql
           docker exec -i "$POSTGIS_CONTAINER" psql -X -U postgres -d cidade360_ci -v ON_ERROR_STOP=1 < infrastructure/database/migrations/0006_public_place_imports.sql
           docker exec -i "$POSTGIS_CONTAINER" psql -X -U postgres -d cidade360_ci -v ON_ERROR_STOP=1 < infrastructure/database/migrations/0006_public_place_imports.sql
+          docker exec -i "$POSTGIS_CONTAINER" psql -X -U postgres -d cidade360_ci -v ON_ERROR_STOP=1 < infrastructure/database/migrations/0007_annual_municipal_boundaries.sql
+          docker exec -i "$POSTGIS_CONTAINER" psql -X -U postgres -d cidade360_ci -v ON_ERROR_STOP=1 < infrastructure/database/migrations/0007_annual_municipal_boundaries.sql
 
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
@@ -174,6 +176,10 @@ jobs:
           docker exec -i "$POSTGIS_CONTAINER" psql -X -U postgres -d cidade360_ci -v ON_ERROR_STOP=1 -v boundary_password="$CITY_BOUNDARY_TEST_PASSWORD" < infrastructure/database/tests/boundary_fixture.sql
           export CIDADE360_BOUNDARY_IMPORT_DSN="host=127.0.0.1 port=$POSTGIS_PORT dbname=cidade360_ci user=cidade360_boundary_importer_test password=$CITY_BOUNDARY_TEST_PASSWORD"
           python -m unittest discover -s apps/api/boundary_integration -v
+          docker exec -i "$POSTGIS_CONTAINER" psql -X -U postgres -d cidade360_ci -v ON_ERROR_STOP=1 < infrastructure/database/import_annual_boundary_role.sql
+          docker exec -i "$POSTGIS_CONTAINER" psql -X -U postgres -d cidade360_ci -v ON_ERROR_STOP=1 -v annual_password="$CITY_BOUNDARY_TEST_PASSWORD" < infrastructure/database/tests/annual_boundary_fixture.sql
+          export CIDADE360_ANNUAL_BOUNDARY_IMPORT_DSN="host=127.0.0.1 port=$POSTGIS_PORT dbname=cidade360_ci user=cidade360_annual_importer_test password=$CITY_BOUNDARY_TEST_PASSWORD"
+          python -m unittest discover -s apps/api/annual_boundary_integration -v
           docker exec -i "$POSTGIS_CONTAINER" psql -X -U postgres -d cidade360_ci -v ON_ERROR_STOP=1 < infrastructure/database/import_public_places_role.sql
           docker exec -i "$POSTGIS_CONTAINER" psql -X -U postgres -d cidade360_ci -v ON_ERROR_STOP=1 -v public_places_password="$CITY_PUBLIC_PLACES_TEST_PASSWORD" < infrastructure/database/tests/public_place_import_fixture.sql
           export CIDADE360_PUBLIC_PLACE_IMPORT_DSN="host=127.0.0.1 port=$POSTGIS_PORT dbname=cidade360_ci user=cidade360_public_place_importer_test password=$CITY_PUBLIC_PLACES_TEST_PASSWORD"
@@ -191,7 +197,7 @@ jobs:
           docker exec -i "$POSTGIS_CONTAINER" pg_restore -U postgres --exit-on-error --single-transaction -d cidade360_recovery_ci < "$BACKUP"
           for db in cidade360_ci cidade360_recovery_ci; do
             docker exec -i "$POSTGIS_CONTAINER" psql -XqAt -U postgres -d "$db" -v ON_ERROR_STOP=1 < infrastructure/database/tests/recovery_fingerprint.sql > "$RUNNER_TEMP/$db.fingerprint"
-            test "$(wc -l < "$RUNNER_TEMP/$db.fingerprint")" -eq 11
+            test "$(wc -l < "$RUNNER_TEMP/$db.fingerprint")" -eq 12
           done
           cmp "$RUNNER_TEMP/cidade360_ci.fingerprint" "$RUNNER_TEMP/cidade360_recovery_ci.fingerprint"
           # Verify the recovered reader's actual column permissions, not just schema existence.

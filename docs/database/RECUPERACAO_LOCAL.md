@@ -2,7 +2,7 @@
 
 Esta receita não é um serviço de backup gerenciado. O CI ensaia a
 recuperação lógica de **dados fictícios** no mesmo servidor PostGIS,
-em outro banco vazio; compara contagens e impressões de todas as onze
+em outro banco vazio; compara contagens e impressões de todas as doze
 tabelas da aplicação, além de permissões do leitor. Não envia artefatos
 nem sobrescreve o banco de origem.
 

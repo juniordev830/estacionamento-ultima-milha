@@ -31,7 +31,7 @@ flowchart TD
     PublicPlaces("Importador de instituições públicas<br/>cidade360.import_public_places")
     Boundary("Importador local de limites<br/>cidade360.import_boundary")
     Annual("Validador local MMD RN 2023<br/>cidade360.validate_annual_boundary")
-    AnnualReport("Relatório de proveniência anual<br/>sem inserção")
+    AnnualReport("Relatório e arquivo anual separado<br/>opcional, sem geofence")
     Master("Operador local de produtos<br/>cidade360.provision_products")
     DB("PostgreSQL e PostGIS<br/>cidades, lugares, fontes, produtos e observações")
     Input -->|"alimenta"| CLI
@@ -49,6 +49,7 @@ flowchart TD
     PublicPlaces -->|"insere pendentes com licença e proveniência"| DB
     Boundary -->|"insere limite simplificado com proveniência"| DB
     Annual -->|"confere ZIP e recorte via GDAL"| AnnualReport
+    AnnualReport -->|"apply explícito, edição histórica"| DB
     Master -->|"insere definições e equivalências pendentes"| DB
     API -->|"valida e delega a"| Prices
     Prices -->|"compara moeda, unidade e equivalência revisada quando solicitada"| DB
@@ -77,7 +78,7 @@ flowchart TD
 - O catálogo requer dados provisionados em PostgreSQL/PostGIS. A CLI de importação municipal aceita snapshots oficiais IBGE Localidades conferidos pelo operador, sem consultar a rede automaticamente; não há conectores automáticos ou fornecimento de lugares/preços reais.
 - Listagem de categorias, busca municipal de lugares com fonte, texto e raio PostGIS, detalhe público do lugar e comparação de observações de preço disponíveis. Seleção de produtos observados e histórico de preços também disponíveis. Cadastro administrativo local de candidatos a lugares, mediante revisão independente. Submissão administrativa local de observações monetárias pendentes, mediante revisão independente. Interface web responsiva local de cidades, lugares, filtros geográficos manuais e preço observado. Taxonomia piloto própria de 21 categorias e submissão explícita de fontes inativas até revisão independente. Cadastro mestre local de produtos/serviços e equivalências explícitas por fonte mediante revisão independente. Provisionamento de lugares/preços reais com direitos confirmados, fluxo completo de moderação e clientes móveis permanecem pendências.
 - Os schemas iniciais de cidades, lugares e observações de preço estão em `apps/api/src/cidade360/modules/`.
-- O esquema geográfico inicial está em `infrastructure/database/migrations/0001_initial_schema.sql`; a migração 0002 registra proveniência municipal e permite fuso desconhecido nos novos municípios importados. A migração 0003 acrescenta chave e revisão cadastral de fontes e torna novas fontes inativas por padrão, preservando registros anteriores. A migração 0004 adiciona definições mestre e equivalências por fonte. A migração 0005 conserva snapshots municipais simplificados separados dos limites legados. A migração 0006 acrescenta a proveniência de lugares públicos importados. Aplique as seis em sequência no banco local, sem modificar registros existentes.
+- O esquema geográfico inicial está em `infrastructure/database/migrations/0001_initial_schema.sql`; a migração 0002 registra proveniência municipal e permite fuso desconhecido nos novos municípios importados. A migração 0003 acrescenta chave e revisão cadastral de fontes e torna novas fontes inativas por padrão, preservando registros anteriores. A migração 0004 adiciona definições mestre e equivalências por fonte. A migração 0005 conserva snapshots municipais simplificados separados dos limites legados. A migração 0006 acrescenta a proveniência de lugares públicos importados. A migração 0007 acrescenta a edição histórica anual separada do limite ativo. Aplique as sete em sequência no banco local, sem modificar registros existentes.
 - A migração do CLI será gradual; nenhum comportamento legado deve ser removido sem testes de caracterização.
 
 ## Executar o comparador legado
@@ -286,4 +287,4 @@ está pronto para comercialização ou distribuição externa.
 ### Recuperação e proveniência
 
 - [Ensaio de recuperação local](docs/database/RECUPERACAO_LOCAL.md): procedimento e limites para backup lógico do catálogo.
-- [Alternativa anual MMD 2023](docs/database/LIMITES_IBGE.md#alternativa-anual-verificada-mmd-2023-rn): nota de licença e validador local de recorte anual (ZIP e hash conferidos, GDAL), sem inserção no catálogo ou confusão com a API v3.
+- [Alternativa anual MMD 2023](docs/database/LIMITES_IBGE.md#alternativa-anual-verificada-mmd-2023-rn): nota de licença, validador local e armazenamento histórico opcional numa tabela separada, sem alterar o limite ativo ou a API v3.
