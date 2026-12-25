@@ -1,0 +1,2 @@
+CREATE ROLE cidade360_annual_importer_test LOGIN PASSWORD :'annual_password';
+GRANT cidade360_annual_boundary_importer TO cidade360_annual_importer_test;

@@ -139,17 +139,30 @@ continua separado.
 A saída JSON inclui `source_kind=IBGE_MMD_ANNUAL`, edição 2023, UF RN,
 URLs oficiais, SHA-256 do ZIP e do GeoJSON gerado, versão do GDAL,
 transformação, créditos e tamanho/quantidade de vértices. Não emite
-a geometria nem salva registros; `stored=false` e
+a geometria nem salva registros por padrão; `stored=false` e
 `postgis_validated=false` expressam esses limites. O resultado identifica
 a transformação realizada, não autentica criptograficamente o provedor.
 Um ZIP de outra edição, município ausente ou falha do GDAL produz código
 2 sem relatório; esse piloto não aceita arquivos anuais de outros estados.
 
-O próximo passo é a persistência anual em transação PostGIS com revisão
-de topologia, atribuição, hashes e ausência de substituição automática:
-um limite legado ou simplificado jamais deve ser sobrescrito ou
-renomeado como anual por esse validador. Nenhum ZIP ou recorte oficial
-acompanha a distribuição do código. A suíte automatizada usa archive e
+A migration 0007 cria `annual_municipal_boundaries`, separada do limite
+ativo. A edição RN 2023 e o hash do ZIP são fixados no esquema; o
+hash do recorte, a versão GDAL e o horário de inserção são registrados.
+A origem, CRS e atribuição são definidos pelo contrato acima para esta
+edição. O operador local revisa o relatório antes de aplicar; use um banco
+local de teste previamente migrado e a role sem privilégios de alteração
+definida em `infrastructure/database/import_annual_boundary_role.sql`.
+Com o DSN local dessa identidade no ambiente
+`CIDADE360_ANNUAL_BOUNDARY_IMPORT_DSN`, repita o comando acima com
+`--apply --expected-payload-sha256 <hash-do-relatorio>`.
+O PostGIS rejeita geometrias vazias, inválidas ou de área zero; a transação
+serializável insere a edição uma vez, retorna inserted=0 para proveniência
+idêntica e rejeita conflito. Nenhuma alteração no limite legado ou
+simplificado, no geofence ou nas consultas públicas. A eleição de um
+limite anual como ativo continua pendente de revisão explícita. Nenhum ZIP ou recorte oficial
+acompanha a distribuição do código. A integração PostGIS usa apenas
+geometrias fictícias e verifica topologia, conflito e privilégios; não
+constitui importação dos dados municipais reais. A suíte automatizada usa archive e
 geometria fictícios, com a execução do GDAL simulada; a validação real
 local com GDAL 3.10.3 e o ZIP conferido reproduziu o hash e os 1.293 vértices
 de Natal acima.

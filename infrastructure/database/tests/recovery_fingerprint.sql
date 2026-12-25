@@ -9,7 +9,7 @@ FROM pg_tables
 WHERE schemaname = 'public' AND tablename IN (
     'cities', 'neighborhoods', 'categories', 'data_sources', 'places',
     'price_observations', 'ibge_municipal_imports', 'product_masters',
-    'product_equivalences', 'municipal_boundaries', 'public_place_imports'
+    'product_equivalences', 'municipal_boundaries', 'public_place_imports', 'annual_municipal_boundaries'
 )
 ORDER BY tablename COLLATE "C"
 \gexec
