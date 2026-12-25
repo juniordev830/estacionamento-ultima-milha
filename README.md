@@ -15,7 +15,7 @@ O [comparador legado](app.py) e a [API Cidade 360](apps/api/src/cidade360/main.p
 ```mermaid
 flowchart TD
   subgraph MAPA["Fluxo do projeto"]
-    Input("Arquivo local<br/>exemplo.json")
+    Input("JSON regular até 1 MB ou stdin<br/>exemplo.json")
     CLI("Comparador de estacionamentos<br/>app.py")
     Out("Relatório do comparador<br/>JSON ou CSV")
     WEB("Catálogo web responsivo<br/>modo legado ou mestre · HTML/CSS/JS")
@@ -89,6 +89,8 @@ Requer Python 3.10 ou superior.
 python app.py exemplo.json
 python -m unittest discover -v
 ```
+
+O comparador aceita arquivo JSON regular de até 1 MB ou entrada padrão indicada por `-`. Rejeita links simbólicos finais e arquivos especiais, incluindo FIFO, sem exibir o caminho nos erros de abertura. Em POSIX, quando o sistema oferece as flags necessárias, evita seguir um link ou bloquear em uma FIFO trocada durante a abertura. Use diretórios confiáveis: isso não isola caminhos pais controlados por terceiros. Chaves JSON duplicadas são rejeitadas sem reproduzir seu conteúdo.
 
 Antes de gerar o relatório, o programa rejeita caracteres Unicode incompletos
 nos nomes e endereços usados na saída. Acentos e emojis válidos são preservados.
