@@ -30,6 +30,8 @@ flowchart TD
     Taxonomy("Operadores locais<br/>cidade360.provision_catalog")
     PublicPlaces("Importador de instituições públicas<br/>cidade360.import_public_places")
     Boundary("Importador local de limites<br/>cidade360.import_boundary")
+    Annual("Validador local MMD RN 2023<br/>cidade360.validate_annual_boundary")
+    AnnualReport("Relatório de proveniência anual<br/>sem inserção")
     Master("Operador local de produtos<br/>cidade360.provision_products")
     DB("PostgreSQL e PostGIS<br/>cidades, lugares, fontes, produtos e observações")
     Input -->|"alimenta"| CLI
@@ -46,14 +48,15 @@ flowchart TD
     Taxonomy -->|"taxonomia piloto e fontes inativas"| DB
     PublicPlaces -->|"insere pendentes com licença e proveniência"| DB
     Boundary -->|"insere limite simplificado com proveniência"| DB
+    Annual -->|"confere ZIP e recorte via GDAL"| AnnualReport
     Master -->|"insere definições e equivalências pendentes"| DB
     API -->|"valida e delega a"| Prices
     Prices -->|"compara moeda, unidade e equivalência revisada quando solicitada"| DB
   end
   classDef card fill:#f1f3ff,stroke:#8b80ad,color:#222440
   classDef output fill:#e6f4ea,stroke:#82a993,color:#20362b
-  class Input,CLI,Out,WEB,HTTP,API,Repo,Places,Prices,Submit,SubmitPrice,IBGE,Taxonomy,Master,Boundary,PublicPlaces card
-  class DB output
+  class Input,CLI,Out,WEB,HTTP,API,Repo,Places,Prices,Submit,SubmitPrice,IBGE,Taxonomy,Master,Boundary,PublicPlaces,Annual card
+  class DB,AnnualReport output
   style MAPA fill:#e4e8fb,stroke:#9b8cba,color:#232642
   linkStyle default stroke:#51466e,stroke-width:2px
 ```
@@ -283,4 +286,4 @@ está pronto para comercialização ou distribuição externa.
 ### Recuperação e proveniência
 
 - [Ensaio de recuperação local](docs/database/RECUPERACAO_LOCAL.md): procedimento e limites para backup lógico do catálogo.
-- [Alternativa anual MMD 2023](docs/database/LIMITES_IBGE.md#alternativa-anual-verificada-mmd-2023-rn): nota de licença e recorte reproduzível, ainda não integrado ao importador da API v3.
+- [Alternativa anual MMD 2023](docs/database/LIMITES_IBGE.md#alternativa-anual-verificada-mmd-2023-rn): nota de licença e validador local de recorte anual (ZIP e hash conferidos, GDAL), sem inserção no catálogo ou confusão com a API v3.

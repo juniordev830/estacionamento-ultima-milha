@@ -22,7 +22,7 @@ def source_url(code):
             + "?formato=application/vnd.geo%2Bjson&qualidade=maxima")
 
 
-def parse_boundary(raw, code):
+def parse_boundary(raw, code, *, code_property="codarea"):
     if not re.fullmatch(r"[0-9]{7}", code) or int(code[:2]) not in UF_CODES:
         raise ValueError("Código municipal inválido.")
     if not 0 < len(raw) <= MAX_BYTES:
@@ -38,7 +38,7 @@ def parse_boundary(raw, code):
     if not isinstance(f, dict) or f.get("type") != "Feature" or "crs" in f:
         raise ValueError("Feição inválida.")
     props = f.get("properties")
-    if not isinstance(props, dict) or str(props.get("codarea")) != code:
+    if not isinstance(props, dict) or str(props.get(code_property)) != code:
         raise ValueError("Código da feição divergente.")
     geom = f.get("geometry")
     if not isinstance(geom, dict) or set(geom) != {"type", "coordinates"}:
