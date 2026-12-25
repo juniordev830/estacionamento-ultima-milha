@@ -7,7 +7,7 @@ import unittest
 from uuid import UUID
 
 import psycopg
-from psycopg.conninfo import conninfo_to_dict
+from psycopg.conninfo import conninfo_to_dict, make_conninfo
 from fastapi.testclient import TestClient
 from cidade360.main import app
 
@@ -18,6 +18,26 @@ ITEM = dict(city_id=CITY, category_id="10000000-0000-0000-0000-000000000001",
 
 
 class RegistrationPostgisTest(unittest.TestCase):
+    def test_misconfigured_submitter_roles_fail_before_inserting(self):
+        reader = os.environ["CIDADE360_DATABASE_DSN"]
+        writer = os.environ["CIDADE360_REGISTRATION_DSN"]
+        settings = conninfo_to_dict(writer)
+        self.assertEqual((settings.get("host"), settings.get("dbname"), settings.get("user")),
+                         ("127.0.0.1", "cidade360_ci", "cidade360_submitter_test"))
+        with psycopg.connect(reader) as conn:
+            before = conn.execute("SELECT count(id) FROM public.places").fetchone()[0]
+        for extra in ("read", "insert", "truncate"):
+            with self.subTest(extra=extra):
+                dsn = make_conninfo(writer, user=f"cidade360_submitter_extra_{extra}_test")
+                result = subprocess.run([sys.executable, "-m", "cidade360.register_place"],
+                                        input=json.dumps(ITEM), text=True, capture_output=True,
+                                        env={**os.environ, "CIDADE360_REGISTRATION_DSN": dsn}, timeout=10)
+                self.assertEqual(result.returncode, 2, result.stdout)
+                self.assertEqual(result.stdout, "")
+                self.assertNotIn(ITEM["name"], result.stderr)
+                with psycopg.connect(reader) as conn:
+                    self.assertEqual(conn.execute("SELECT count(id) FROM public.places").fetchone()[0], before)
+
     def test_real_cli_and_privilege_boundary(self):
         reader = os.environ["CIDADE360_DATABASE_DSN"]
         writer = os.environ["CIDADE360_REGISTRATION_DSN"]

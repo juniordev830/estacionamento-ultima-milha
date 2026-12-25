@@ -6,7 +6,7 @@ fluxo de titularidade empresarial ou moderação pronta para produção.
 
 ## Preparação
 
-1. Em banco local selecionado explicitamente, aplique as migrações 0001–0003 em sequência e provisione
+1. Em banco local selecionado explicitamente, aplique as migrações 0001–0007 em sequência e provisione
    municípios, categorias e fontes autorizadas. Veja [taxonomia piloto e revisão de fontes](PROVISIONAMENTO_CATALOGO.md). O catálogo não vem com dados reais.
 2. Como administrador, aplique `infrastructure/database/register_places_role.sql`
    uma vez (funções PostgreSQL são compartilhadas pelo cluster). Crie uma
@@ -50,8 +50,12 @@ falha de banco (nenhum sucesso confirmado). Erros não exibem valores ou DSN.
 Não repita automaticamente em caso de resultado incerto: o administrador deve
 conferir primeiro para evitar duplicatas. Nenhuma aprovação é automática.
 A identidade de submissão não pode aprovar, alterar, excluir ou ler lugares
-diretamente; o comando também rejeita credenciais com permissões de alteração
-ou aprovação. A restrição é para operadores locais confiáveis, não um controle
+diretamente; o comando rejeita identidades com SELECT ou UPDATE de qualquer
+coluna de lugares, DELETE ou TRUNCATE, ou INSERT fora de id, city_id,
+category_id, source_id, name e location. Esse controle inclui permissões
+herdadas e novas colunas por padrão. Os testes PostGIS usam identidades
+descartáveis com concessões adicionais de leitura, inserção em last_verified_at
+e truncamento e verificam rejeição sem cadastro. A restrição é para operadores locais confiáveis, não um controle
 contra clientes SQL com a credencial de submissão (que podem contornar a
 validação do aplicativo); nunca expor essa credencial aos usuários da API.
 

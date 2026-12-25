@@ -162,7 +162,11 @@ simplificado, no geofence ou nas consultas públicas. A eleição de um
 limite anual como ativo continua pendente de revisão explícita. Nenhum ZIP ou recorte oficial
 acompanha a distribuição do código. A integração PostGIS usa apenas
 geometrias fictícias e verifica topologia, conflito e privilégios; não
-constitui importação dos dados municipais reais. A suíte automatizada usa archive e
+constitui importação dos dados municipais reais. O teste também mantém a edição
+anual de um município sem limite ativo: sua proveniência pública permanece
+UNKNOWN e uma submissão não recebe confirmação geográfica. Um ponto coberto
+somente pela geometria anual, mas fora do limite legado, é recusado pelo
+geofence legado. A suíte automatizada usa archive e
 geometria fictícios, com a execução do GDAL simulada; a validação real
 local com GDAL 3.10.3 e o ZIP conferido reproduziu o hash e os 1.293 vértices
 de Natal acima.
