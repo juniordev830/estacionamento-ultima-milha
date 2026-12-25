@@ -115,3 +115,41 @@ de origem, versão da edição, hash do ZIP original e hash da geometria
 transformada, além de verificação topológica em PostGIS e política de
 substituição. Nenhum dado obtido foi versionado, publicado ou inserido no
 catálogo ativo.
+
+
+### Validador anual independente (somente RN 2023)
+
+Instale as dependências da API e disponibilize o GDAL com o comando
+`ogr2ogr` no PATH. Execute sem DSN e sem acesso à rede:
+
+```bash
+PYTHONPATH=apps/api/src python -m cidade360.validate_annual_boundary \
+  --ibge-code 2408102 < RN_Municipios_2023.zip
+```
+
+A entrada é limitada ao tamanho exato e SHA-256 do ZIP já conferido acima.
+O programa não recebe argumentos arbitrários do GDAL: extrai apenas os
+cinco componentes necessários do Shapefile em diretório temporário,
+filtra pelo código RN informado e reprojeta explicitamente de EPSG:4674
+para EPSG:4326, sem simplificação. A validação exige uma feição e a
+propriedade anual `CD_MUN` correspondente ao código, além das restrições
+de geometria do importador simplificado. O campo `codarea` da API v3
+continua separado.
+
+A saída JSON inclui `source_kind=IBGE_MMD_ANNUAL`, edição 2023, UF RN,
+URLs oficiais, SHA-256 do ZIP e do GeoJSON gerado, versão do GDAL,
+transformação, créditos e tamanho/quantidade de vértices. Não emite
+a geometria nem salva registros; `stored=false` e
+`postgis_validated=false` expressam esses limites. O resultado identifica
+a transformação realizada, não autentica criptograficamente o provedor.
+Um ZIP de outra edição, município ausente ou falha do GDAL produz código
+2 sem relatório; esse piloto não aceita arquivos anuais de outros estados.
+
+O próximo passo é a persistência anual em transação PostGIS com revisão
+de topologia, atribuição, hashes e ausência de substituição automática:
+um limite legado ou simplificado jamais deve ser sobrescrito ou
+renomeado como anual por esse validador. Nenhum ZIP ou recorte oficial
+acompanha a distribuição do código. A suíte automatizada usa archive e
+geometria fictícios, com a execução do GDAL simulada; a validação real
+local com GDAL 3.10.3 e o ZIP conferido reproduziu o hash e os 1.293 vértices
+de Natal acima.
