@@ -178,3 +178,22 @@ jobs:
           docker exec -i "$POSTGIS_CONTAINER" psql -X -U postgres -d cidade360_ci -v ON_ERROR_STOP=1 -v public_places_password="$CITY_PUBLIC_PLACES_TEST_PASSWORD" < infrastructure/database/tests/public_place_import_fixture.sql
           export CIDADE360_PUBLIC_PLACE_IMPORT_DSN="host=127.0.0.1 port=$POSTGIS_PORT dbname=cidade360_ci user=cidade360_public_place_importer_test password=$CITY_PUBLIC_PLACES_TEST_PASSWORD"
           python -m unittest discover -s apps/api/public_place_integration -v
+
+      - name: Rehearse catalog backup and recovery in a new disposable database
+        env:
+          POSTGIS_CONTAINER: ${{ job.services.postgis.id }}
+        run: |
+          umask 077
+          BACKUP="$RUNNER_TEMP/cidade360-ci-backup.dump"
+          docker exec "$POSTGIS_CONTAINER" pg_dump -U postgres -Fc -d cidade360_ci > "$BACKUP"
+          test -s "$BACKUP"
+          docker exec "$POSTGIS_CONTAINER" psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE cidade360_recovery_ci TEMPLATE template0"
+          docker exec -i "$POSTGIS_CONTAINER" pg_restore -U postgres --exit-on-error --single-transaction -d cidade360_recovery_ci < "$BACKUP"
+          for db in cidade360_ci cidade360_recovery_ci; do
+            docker exec -i "$POSTGIS_CONTAINER" psql -XqAt -U postgres -d "$db" -v ON_ERROR_STOP=1 < infrastructure/database/tests/recovery_fingerprint.sql > "$RUNNER_TEMP/$db.fingerprint"
+            test "$(wc -l < "$RUNNER_TEMP/$db.fingerprint")" -eq 11
+          done
+          cmp "$RUNNER_TEMP/cidade360_ci.fingerprint" "$RUNNER_TEMP/cidade360_recovery_ci.fingerprint"
+          # Verify the recovered reader's actual column permissions, not just schema existence.
+          docker exec "$POSTGIS_CONTAINER" psql -XAt -U postgres -d cidade360_recovery_ci -v ON_ERROR_STOP=1 -c "SELECT has_column_privilege('cidade360_reader','public.places','name','SELECT') AND NOT has_any_column_privilege('cidade360_reader','public.places','INSERT,UPDATE') AND NOT has_table_privilege('cidade360_reader','public.places','DELETE,TRUNCATE')" | grep -qx t
+          rm "$BACKUP" "$RUNNER_TEMP/"cidade360*.fingerprint

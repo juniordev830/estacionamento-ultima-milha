@@ -1,5 +1,6 @@
 """Aplicação HTTP inicial do Cidade 360."""
 
+from datetime import datetime, timezone
 import os
 import re
 from typing import Annotated
@@ -42,7 +43,15 @@ def require_iso_time(value: object) -> object:
     return value
 
 
-ObservationTime = Annotated[AwareDatetime, BeforeValidator(require_iso_time)]
+def normalize_utc(value: datetime) -> datetime:
+    """Reject ranges that cannot be represented as UTC by the database client."""
+    try:
+        return value.astimezone(timezone.utc)
+    except OverflowError as exc:
+        raise ValueError("Instante fora do intervalo suportado em UTC.") from exc
+
+
+ObservationTime = Annotated[AwareDatetime, BeforeValidator(require_iso_time), AfterValidator(normalize_utc)]
 
 
 CityStateCode = Annotated[str, AfterValidator(normalize_city_uf)]
