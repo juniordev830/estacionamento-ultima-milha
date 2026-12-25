@@ -50,9 +50,16 @@ def insert_pending(dsn, item: PlaceSubmission):
         connection.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
         privileges = connection.execute("""
             SELECT pg_has_role(current_user, 'cidade360_place_submitter', 'MEMBER')
-                AND NOT has_column_privilege('public.places','status','INSERT')
-                AND NOT has_table_privilege('public.places','DELETE')
-                AND NOT has_any_column_privilege('public.places','UPDATE')
+                AND NOT has_table_privilege('public.places','DELETE,TRUNCATE')
+                AND NOT has_any_column_privilege('public.places','SELECT,UPDATE')
+                AND NOT EXISTS (
+                    SELECT 1 FROM pg_catalog.pg_attribute AS column_info
+                    WHERE column_info.attrelid='public.places'::regclass
+                        AND column_info.attnum>0 AND NOT column_info.attisdropped
+                        AND column_info.attname NOT IN ('id','city_id','category_id',
+                            'source_id','name','location')
+                        AND has_column_privilege('public.places',column_info.attname,'INSERT')
+                )
         """).fetchone()
         if not privileges or privileges[0] is not True:
             raise ValueError("Use a identidade restrita para submissões.")

@@ -42,7 +42,7 @@ flowchart TD
     Repo -->|"lê dados de"| DB
     API -->|"valida e delega a"| Places
     Places -->|"filtra e mede distância"| DB
-    Submit -->|"insere candidato pendente"| DB
+    Submit -->|"confere papel restrito e insere candidato pendente"| DB
     SubmitPrice -->|"insere observação pendente"| DB
     IBGE -->|"insere códigos novos + proveniência"| DB
     Taxonomy -->|"taxonomia piloto e fontes inativas"| DB
@@ -271,7 +271,11 @@ offline de uma feição GeoJSON de código municipal conferido, com SHA-256,
 versão da API, instante de coleta e validação PostGIS. O cadastro local de
 lugares consulta o limite disponível sem sobrescrever os limites legados.
 A API distingue limite desconhecido, legado e snapshot simplificado, sem
-expor geometria. O limite simplificado não substitui divisa jurídica ou
+expor geometria. A edição histórica anual continua separada da geofence ativa:
+uma cidade que tem somente o recorte anual permanece com limite desconhecido
+e uma submissão local continua pendente, sem verificação de limite. O cadastro
+recusa identidades com leitura, alteração, exclusão, truncamento ou inserção
+em colunas de lugares além da lista permitida. O limite simplificado não substitui divisa jurídica ou
 garantia de precisão; não se distribui a geometria oficial no repositório.
 
 

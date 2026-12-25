@@ -1,8 +1,13 @@
 """Disposable local PostGIS only; all geometry here is fictitious."""
+import json
 import os
+import subprocess
+import sys
 import unittest
 
 import psycopg
+from fastapi.testclient import TestClient
+from cidade360.main import app
 from psycopg.conninfo import conninfo_to_dict
 from cidade360.validate_annual_boundary import ARCHIVE_SHA256, store_annual
 
@@ -43,3 +48,28 @@ class AnnualIntegration(unittest.TestCase):
                         "DELETE FROM public.municipal_boundaries"):
                 with self.assertRaises(psycopg.errors.InsufficientPrivilege),conn.transaction():
                     conn.execute(sql)
+
+        # Annual-only data must not silently become an active geofence.
+        self.assertEqual(store_annual(dsn, report("2499903"), geom(RING)), 1)
+        client = TestClient(app)
+        for city, status in (("81000000-0000-0000-0000-000000000001", "IBGE_SIMPLIFIED"),
+                             ("81000000-0000-0000-0000-000000000002", "LEGACY"),
+                             ("81000000-0000-0000-0000-000000000003", "UNKNOWN")):
+            self.assertEqual(client.get(f"/api/v1/cities/{city}/boundary-provenance").json()["status"], status)
+
+        def submit(city, longitude, latitude):
+            return subprocess.run([sys.executable, "-m", "cidade360.register_place"],
+                                  input=json.dumps(dict(city_id=city,
+                                      category_id="10000000-0000-0000-0000-000000000001",
+                                      source_id="20000000-0000-0000-0000-000000000001",
+                                      name="Lugar histórico fictício", longitude=longitude,
+                                      latitude=latitude)), capture_output=True, text=True, timeout=10)
+
+        # A point inside the annual rectangle but outside the legacy triangle
+        # must still be rejected by the legacy geofence.
+        legacy = submit("81000000-0000-0000-0000-000000000002", -34.99, -4.91)
+        self.assertEqual(legacy.returncode, 2, legacy.stdout)
+        # Annual-only catalog remains pending with an unchecked boundary.
+        annual_only = submit("81000000-0000-0000-0000-000000000003", -35.2, -5.2)
+        self.assertEqual(annual_only.returncode, 0, annual_only.stderr)
+        self.assertFalse(json.loads(annual_only.stdout)["municipal_boundary_checked"])
