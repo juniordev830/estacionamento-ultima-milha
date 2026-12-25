@@ -1,5 +1,7 @@
 """The piped CLI should match its existing file-based entry point."""
 import json
+import os
+from tempfile import TemporaryDirectory
 from pathlib import Path
 import subprocess
 import sys
@@ -58,3 +60,34 @@ class StdinInputTest(unittest.TestCase):
         result = subprocess.run(command + ["--csv"], input=json.dumps(data).encode(), capture_output=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn(data["opcoes"][0]["nome"].encode(), result.stdout)
+
+    @unittest.skipUnless(os.name == "posix", "POSIX links and FIFOs")
+    def test_file_input_rejects_links_and_special_files(self):
+        example = Path(__file__).with_name("exemplo.json")
+        command = [sys.executable, str(example.with_name("app.py"))]
+        with TemporaryDirectory() as directory:
+            folder = Path(directory)
+            marker = folder / "fixture-private-route"
+            marker.write_bytes(example.read_bytes())
+            alias = folder / "alias.json"
+            alias.symlink_to(marker)
+            fifo = folder / "pipe.json"
+            os.mkfifo(fifo)
+            for path in (alias, fifo, folder, folder / "missing.json"):
+                with self.subTest(path=path.name):
+                    result = subprocess.run(command + [str(path)], capture_output=True, timeout=2)
+                    self.assertEqual(result.returncode, 2)
+                    self.assertEqual(result.stdout, b"")
+                    self.assertNotIn(str(folder).encode(), result.stderr)
+                    self.assertIn(b"arquivo regular", result.stderr)
+            self.assertEqual(marker.read_bytes(), example.read_bytes())
+
+    def test_duplicate_key_diagnostic_does_not_echo_private_input(self):
+        app = Path(__file__).with_name("app.py")
+        result = subprocess.run([sys.executable, str(app), "-"],
+                                input=b'{"fictional-private-marker":1,"fictional-private-marker":2}',
+                                capture_output=True)
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(result.stdout, b"")
+        self.assertIn(b"Campo JSON repetido", result.stderr)
+        self.assertNotIn(b"fictional-private-marker", result.stderr)

@@ -99,8 +99,9 @@ def run(data):
 
 
 import argparse
-from contextlib import nullcontext
 import sys
+import os
+import stat
 from relatorio_csv import escrever_csv
 import json
 from pathlib import Path
@@ -112,13 +113,38 @@ def objeto_sem_campos_repetidos(pares):
     objeto = {}
     for chave, valor in pares:
         if chave in objeto:
-            raise ValueError(f"Campo JSON repetido: {chave!r}.")
+            raise ValueError("Campo JSON repetido.")
         objeto[chave] = valor
     return objeto
 
 
 def rejeitar_constante_json(constante):
     raise ValueError(f"Constante numérica inválida em JSON: {constante}.")
+
+
+def read_input(path):
+    """Read only a bounded regular file, or explicitly requested stdin."""
+    if path == "-":
+        return sys.stdin.buffer.read(MAX_JSON_BYTES + 1)
+    filename = Path(path)
+    try:
+        before = filename.lstat()
+        if not stat.S_ISREG(before.st_mode):
+            raise OSError()
+        # POSIX flags also protect against a swapped FIFO or final symlink.
+        flags = os.O_RDONLY | getattr(os, "O_BINARY", 0)
+        flags |= getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_NOFOLLOW", 0)
+        fd = os.open(filename, flags)
+        try:
+            opened = os.fstat(fd)
+            if not stat.S_ISREG(opened.st_mode) or not os.path.samestat(before, opened):
+                raise OSError()
+            with os.fdopen(fd, "rb", closefd=False) as source:
+                return source.read(MAX_JSON_BYTES + 1)
+        finally:
+            os.close(fd)
+    except OSError:
+        raise ValueError("Entrada indisponível: use um arquivo regular sem link simbólico.") from None
 
 
 def main():
@@ -128,9 +154,7 @@ def main():
     args = parser.parse_args()
 
     try:
-        entrada = nullcontext(sys.stdin.buffer) if args.entrada == "-" else Path(args.entrada).open("rb")
-        with entrada as source:
-            raw = source.read(MAX_JSON_BYTES + 1)
+        raw = read_input(args.entrada)
         if len(raw) > MAX_JSON_BYTES:
             raise ValueError("JSON excede o limite de 1 MB.")
         data = json.loads(
