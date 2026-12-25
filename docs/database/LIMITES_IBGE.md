@@ -78,3 +78,40 @@ com uma feição Polygon e 150 vértices. Coleta: 11:04:10 UTC;
 A versão anual não consta do resultado. A fonte do arquivo é o endpoint
 acima, não a massa de testes. É um piloto em ambiente descartável,
 não cobertura nacional, uma base distribuída ou autorização de uso comercial.
+
+## Alternativa anual verificada (MMD 2023, RN)
+
+Foi obtido diretamente do [FTP oficial do IBGE](https://geoftp.ibge.gov.br/organizacao_do_territorio/malhas_territoriais/malhas_municipais/municipio_2023/UFs/RN/RN_Municipios_2023.zip)
+o arquivo `RN_Municipios_2023.zip` (848.682 bytes, SHA-256
+`84e30c80f3d0638cc1cc4621e0096ed46f454f47f25b488057bd26f660c7dc46`).
+O PDF incluído no ZIP corresponde byte a byte à [nota metodológica oficial
+01/2024](https://www.ibge.gov.br/biblioteca/visualizacao/livros/liv102152.pdf)
+(SHA-256 `544fcb146c859b403a8e5e9bb10a9bdbdab0fada20437c30e356a34453654aec`).
+Na p. 8 impressa, o IBGE informa licença compatível com CC BY 4.0 para a
+MMD e derivados, inclusive uso comercial com atribuição. Preserve os
+créditos, indique transformações e as limitações cartográficas descritas
+na nota; isso não estende a comprovação à API simplificada v3.
+
+O Shapefile de RN contém 167 feições, CRS SIRGAS 2000 (EPSG:4674).
+Em área descartável, usando GDAL 3.10.3 e o código municipal 2408102, foi
+extraído Natal em GeoJSON RFC 7946 com reprojeção explícita para EPSG:4326:
+
+```bash
+ogr2ogr -f GeoJSON -where "CD_MUN = '2408102'" -t_srs EPSG:4326 \
+  -lco RFC7946=YES natal-mmd-2023.geojson RN_Municipios_2023.shp
+```
+
+Resultado: uma feição Polygon, 1.293 vértices, 37.674 bytes,
+SHA-256 `587148d22ed44cda42b4c36c0c76e835ba3b826e847ced046122c5e1603101bc`.
+O hash identifica esta transformação exata; não promete igualdade entre
+versões do GDAL. Crédito sugerido: IBGE, Malha Municipal Digital 2023,
+Rio Grande do Norte; recorte Natal e transformação EPSG:4674 para
+EPSG:4326, CC BY 4.0 compatível, fonte e nota metodológica acima.
+
+**Não use** o importador existente para registrar esse recorte anual como
+`IBGE_SIMPLIFIED`: ele aceita exclusivamente a origem da API v3 e sua
+proveniência seria falsa. A integração anual requer contrato separado
+de origem, versão da edição, hash do ZIP original e hash da geometria
+transformada, além de verificação topológica em PostGIS e política de
+substituição. Nenhum dado obtido foi versionado, publicado ou inserido no
+catálogo ativo.

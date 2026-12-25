@@ -279,3 +279,8 @@ licença revisadas, geofence obrigatória, hashes, proveniência e aprovação
 individual. Repetições preservam os lugares; conflitos e dados inválidos
 desfazem o lote. Não há adaptador automático nem lugares reais distribuídos. A pesquisa SEMURB/CNES não confirmou licença específica de redistribuição. Um candidato Wikidata CC0 foi validado em banco descartável, sem publicação; as verificações automatizadas usam instituições fictícias. O projeto não
 está pronto para comercialização ou distribuição externa.
+
+### Recuperação e proveniência
+
+- [Ensaio de recuperação local](docs/database/RECUPERACAO_LOCAL.md): procedimento e limites para backup lógico do catálogo.
+- [Alternativa anual MMD 2023](docs/database/LIMITES_IBGE.md#alternativa-anual-verificada-mmd-2023-rn): nota de licença e recorte reproduzível, ainda não integrado ao importador da API v3.
