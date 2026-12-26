@@ -19,12 +19,23 @@ fluxo de titularidade empresarial ou moderação pronta para produção.
    `CIDADE360_DATABASE_DSN` nem encaminhamento para banco remoto.
 4. Instale as dependências de `requirements-api.txt` em ambiente virtual.
 
+## Validar antes de submeter
+
+Use `--validate` para conferir o JSON localmente, sem DSN, conexão ou
+gravação. Para uma entrada válida, o retorno é somente `{"valid": true}`
+(código 0); uma entrada inválida retorna código 2 sem reproduzir os valores.
+A validação não comprova existência dos IDs, natureza pública do local,
+autorização da fonte, pertencimento ao município ou permissões SQL: essas
+checagens exigem a submissão e a revisão independente. O comando
+`--help` lista as opções; argumentos desconhecidos, abreviados ou
+`--validate --apply` juntos são recusados antes de ler a entrada.
+
 ## Submeter candidato
 
 Exemplo fictício (IDs devem corresponder aos registros do banco local):
 
 ```bash
-PYTHONPATH=apps/api/src python -m cidade360.register_place <<'JSON'
+PYTHONPATH=apps/api/src python -m cidade360.register_place --apply <<'JSON'
 {"city_id":"00000000-0000-0000-0000-000000000001",
  "category_id":"10000000-0000-0000-0000-000000000001",
  "source_id":"20000000-0000-0000-0000-000000000001",
@@ -32,6 +43,9 @@ PYTHONPATH=apps/api/src python -m cidade360.register_place <<'JSON'
  "latitude":-5,"longitude":-35}
 JSON
 ```
+
+O modo original sem opção continua equivalente a `--apply`. Para apenas
+validar o exemplo acima, substitua `--apply` por `--validate`.
 
 A entrada JSON UTF-8 única tem limite de 16 KiB, campos desconhecidos e chaves
 duplicadas são recusados. Coordenadas são números finitos (-90…90, -180…180).

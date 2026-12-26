@@ -1,5 +1,9 @@
 import io
 import json
+import os
+from pathlib import Path
+import subprocess
+import sys
 import unittest
 from unittest.mock import patch
 
@@ -51,3 +55,64 @@ class RegistrationTests(unittest.TestCase):
             self.assertEqual(code, 2)
             self.assertEqual(out, "")
             insert.assert_not_called()
+
+
+    def test_validate_only_no_database_or_payload_echo(self):
+        out, err = io.StringIO(), io.StringIO()
+        with patch("cidade360.register_place.insert_pending") as insert, patch(
+                "cidade360.register_place.validate_local_dsn") as validate_dsn:
+            self.assertEqual(run(io.BytesIO(json.dumps(ITEM | {
+                "name": "PRIVATE-FIXTURE"}).encode()), out, err, "",
+                validate_only=True), 0)
+            insert.assert_not_called()
+            validate_dsn.assert_not_called()
+        self.assertEqual(json.loads(out.getvalue()), {"valid": True})
+        self.assertEqual(err.getvalue(), "")
+        self.assertNotIn("PRIVATE-FIXTURE", out.getvalue())
+
+    def test_cli_validate_and_help_without_database(self):
+        env = os.environ | {"CIDADE360_REGISTRATION_DSN": "",
+                            "PYTHONPATH": str(Path(__file__).resolve().parents[1] / "src")}
+        command = [sys.executable, "-m", "cidade360.register_place"]
+
+        def invoke(arguments, payload):
+            return subprocess.run(command + arguments, input=payload,
+                                  capture_output=True, env=env, timeout=10)
+
+        good = json.dumps(ITEM).encode()
+        result = invoke(["--validate"], good)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), {"valid": True})
+        self.assertEqual(result.stderr, b"")
+        for changes in ({"address": "PRIVATE-FIXTURE"}, {"latitude": True},
+                        {"name": "PRIVATE-FIXTURE\u202e"}):
+            result = invoke(["--validate"], json.dumps(ITEM | changes).encode())
+            self.assertEqual(result.returncode, 2)
+            self.assertEqual(result.stdout, b"")
+            self.assertNotIn(b"PRIVATE-FIXTURE", result.stderr)
+        result = invoke(["--help"], b"")
+        self.assertEqual(result.returncode, 0)
+        self.assertIn(b"--validate", result.stdout)
+        for options in (["--validate", "--apply"], ["--val"], ["--invalid-option"]):
+            result = invoke(options, good)
+            self.assertEqual(result.returncode, 2)
+            self.assertEqual(result.stdout, b"")
+
+    def test_cli_rejects_options_before_reading_or_applying(self):
+        from cidade360.register_place import main
+        with patch("cidade360.register_place.run", return_value=0) as invoke:
+            for args, preview in (([], False), (["--apply"], False),
+                                  (["--validate"], True)):
+                with self.subTest(args=args), patch.object(sys, "argv", ["register_place", *args]):
+                    invoke.reset_mock()
+                    self.assertEqual(main(), 0)
+                    invoke.assert_called_once()
+                    self.assertIs(invoke.call_args.kwargs["validate_only"], preview)
+            for args in (["--unknown"], ["--val"], ["--validate", "--apply"], ["input.json"]):
+                with self.subTest(args=args), patch.object(sys, "argv", ["register_place", *args]), patch(
+                        "sys.stderr", io.StringIO()):
+                    invoke.reset_mock()
+                    with self.assertRaises(SystemExit) as error:
+                        main()
+                    self.assertEqual(error.exception.code, 2)
+                    invoke.assert_not_called()

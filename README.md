@@ -26,7 +26,7 @@ flowchart TD
     Prices("Seleção, histórico e comparação de preços<br/>modules/pricing/repository.py")
     Submit("Operador local<br/>cidade360.register_place")
     SubmitPrice("Operador local de preços<br/>cidade360.register_price")
-    PricePreview("Relatório de validação JSON<br/>sem contato com o banco")
+    Preview("Relatório de validação JSON<br/>sem contato com o banco")
     IBGE("Importador local de municípios<br/>cidade360.import_ibge")
     Taxonomy("Operadores locais<br/>cidade360.provision_catalog")
     PublicPlaces("Importador de instituições públicas<br/>cidade360.import_public_places")
@@ -43,8 +43,9 @@ flowchart TD
     Repo -->|"lê dados de"| DB
     API -->|"valida e delega a"| Places
     Places -->|"filtra e mede distância"| DB
-    Submit -->|"confere papel restrito e insere candidato pendente"| DB
-    SubmitPrice -->|"--validate"| PricePreview
+    Submit -->|"--validate"| Preview
+    Submit -->|"--apply ou modo legado: insere candidato pendente"| DB
+    SubmitPrice -->|"--validate"| Preview
     SubmitPrice -->|"--apply ou modo legado: insere pendente"| DB
     IBGE -->|"insere códigos novos + proveniência"| DB
     Taxonomy -->|"taxonomia piloto e fontes inativas"| DB
@@ -59,7 +60,7 @@ flowchart TD
   classDef card fill:#f1f3ff,stroke:#8b80ad,color:#222440
   classDef output fill:#e6f4ea,stroke:#82a993,color:#20362b
   class Input,CLI,Out,WEB,HTTP,API,Repo,Places,Prices,Submit,SubmitPrice,IBGE,Taxonomy,Master,Boundary,PublicPlaces,Annual card
-  class DB,AnnualReport,PricePreview output
+  class DB,AnnualReport,Preview output
   style MAPA fill:#e4e8fb,stroke:#9b8cba,color:#232642
   linkStyle default stroke:#51466e,stroke-width:2px
 ```
@@ -78,7 +79,7 @@ flowchart TD
 - O comparador original de estacionamentos permanece disponível no CLI (`app.py`).
 - A fundação da API FastAPI está em `apps/api/`: saúde, prontidão, metadados, catálogo municipal e detalhe, com filtros de nome, UF e código IBGE.
 - O catálogo requer dados provisionados em PostgreSQL/PostGIS. A CLI de importação municipal aceita snapshots oficiais IBGE Localidades conferidos pelo operador, sem consultar a rede automaticamente; não há conectores automáticos ou fornecimento de lugares/preços reais.
-- Listagem de categorias, busca municipal de lugares com fonte, texto e raio PostGIS, detalhe público do lugar e comparação de observações de preço disponíveis. Seleção de produtos observados e histórico de preços também disponíveis. Cadastro administrativo local de candidatos a lugares, mediante revisão independente. Submissão administrativa local de observações monetárias pendentes, mediante revisão independente. Interface web responsiva local de cidades, lugares, filtros geográficos manuais e preço observado. Taxonomia piloto própria de 21 categorias e submissão explícita de fontes inativas até revisão independente. Cadastro mestre local de produtos/serviços e equivalências explícitas por fonte mediante revisão independente. Provisionamento de lugares/preços reais com direitos confirmados, fluxo completo de moderação e clientes móveis permanecem pendências.
+- Listagem de categorias, busca municipal de lugares com fonte, texto e raio PostGIS, detalhe público do lugar e comparação de observações de preço disponíveis. Seleção de produtos observados e histórico de preços também disponíveis. Cadastro administrativo local de candidatos a lugares, mediante revisão independente; validação prévia do JSON com `--validate` sem conexão ao banco. Submissão administrativa local de observações monetárias pendentes, mediante revisão independente. Interface web responsiva local de cidades, lugares, filtros geográficos manuais e preço observado. Taxonomia piloto própria de 21 categorias e submissão explícita de fontes inativas até revisão independente. Cadastro mestre local de produtos/serviços e equivalências explícitas por fonte mediante revisão independente. Provisionamento de lugares/preços reais com direitos confirmados, fluxo completo de moderação e clientes móveis permanecem pendências.
 - Os schemas iniciais de cidades, lugares e observações de preço estão em `apps/api/src/cidade360/modules/`.
 - O esquema geográfico inicial está em `infrastructure/database/migrations/0001_initial_schema.sql`; a migração 0002 registra proveniência municipal e permite fuso desconhecido nos novos municípios importados. A migração 0003 acrescenta chave e revisão cadastral de fontes e torna novas fontes inativas por padrão, preservando registros anteriores. A migração 0004 adiciona definições mestre e equivalências por fonte. A migração 0005 conserva snapshots municipais simplificados separados dos limites legados. A migração 0006 acrescenta a proveniência de lugares públicos importados. A migração 0007 acrescenta a edição histórica anual separada do limite ativo. Aplique as sete em sequência no banco local, sem modificar registros existentes.
 - A migração do CLI será gradual; nenhum comportamento legado deve ser removido sem testes de caracterização.
