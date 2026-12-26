@@ -47,3 +47,26 @@ class ValidationBeforeFiltering(unittest.TestCase):
                 self.assertIn(b"Unicode incompleto", result.stderr)
                 self.assertNotIn(b"Traceback", result.stderr)
                 self.assertNotIn(b"Mar", result.stderr)
+
+    @unittest.skipUnless(getattr(sys, 'get_int_max_str_digits', lambda: 0)(),
+                         'Python runtime without integer conversion limit')
+    def test_resultado_nao_convertivel_nao_emite_relatorio_parcial(self):
+        # Each value fits the runtime's decimal conversion limit, but their sum
+        # does not. A normal first option would precede the failing CSV row.
+        digits = sys.get_int_max_str_digits()
+        if digits > 100_000:
+            self.skipTest('runtime conversion limit exceeds input fixture budget')
+        huge = 10 ** digits - 1
+        candidate = dict(self.valid, nome='Ponto fictício B', preco=3,
+                         carro=huge, caminhada=huge)
+        data = dict(self.data, teto_caminhada_min=huge, opcoes=[self.valid, candidate])
+        del data['teto_total_min']
+        payload = json.dumps(data).encode()
+        script = Path(__file__).with_name('app.py')
+        for flags in ([], ['--csv']):
+            with self.subTest(flags=flags):
+                result = subprocess.run([sys.executable, str(script), '-', *flags],
+                                        input=payload, capture_output=True, timeout=5)
+                self.assertEqual(result.returncode, 2)
+                self.assertEqual(result.stdout, b'')
+                self.assertNotIn(b'Traceback', result.stderr)

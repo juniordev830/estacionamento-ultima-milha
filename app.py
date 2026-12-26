@@ -106,6 +106,7 @@ import os
 import stat
 from relatorio_csv import escrever_csv
 import json
+import io
 from pathlib import Path
 
 MAX_JSON_BYTES = 1_000_000
@@ -167,16 +168,22 @@ def main():
         if not isinstance(data, dict):
             raise ValueError("A entrada deve ser um objeto JSON.")
         result = run(data)
+        # Stage the complete report before writing stdout. In particular,
+        # the sum of two representable integers may exceed Python's decimal
+        # conversion limit during JSON or CSV serialization.
+        if args.csv:
+            buffer = io.StringIO(newline="")
+            escrever_csv(result, buffer)
+            report = buffer.getvalue()
+        else:
+            report = json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
     except RecursionError:
         parser.exit(2, "O JSON tem níveis de aninhamento demais.\n")
     except (KeyError, TypeError, ValueError, UnicodeError, OSError) as exc:
         parser.exit(2, f"Erro nos dados ou na execução: {exc}\n")
 
     sys.stdout.reconfigure(encoding="utf-8", newline="\n")
-    if args.csv:
-        escrever_csv(result, sys.stdout)
-    else:
-        print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
+    sys.stdout.write(report)
 
 
 if __name__ == "__main__":
