@@ -97,7 +97,10 @@ valida os nomes, endereços, valores e duração total de **todas** as opções.
 Uma opção excluída por um limite não pode esconder dados inválidos; nesse caso,
 a CLI encerra com código 2, sem emitir relatório parcial em JSON ou CSV.
 Acentos e emojis válidos são preservados; caracteres Unicode incompletos são
-rejeitados. Os links são gerados apenas para opções que passam pelos filtros,
+rejeitados. A serialização completa ocorre antes da saída: se o relatório não
+puder ser convertido (por exemplo, soma inteira acima do limite decimal do
+Python), a CLI retorna código 2 sem relatório parcial. Falhas de escrita no
+destino da saída não constituem uma gravação transacional. Os links são gerados apenas para opções que passam pelos filtros,
 sem realizar consultas de rede.
 
 Exportação CSV:
