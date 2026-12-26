@@ -16,7 +16,7 @@ O [comparador legado](app.py) e a [API Cidade 360](apps/api/src/cidade360/main.p
 flowchart TD
   subgraph MAPA["Fluxo do projeto"]
     Input("JSON regular até 1 MB ou stdin<br/>exemplo.json")
-    CLI("Comparador de estacionamentos<br/>app.py")
+    CLI("Valida todas as opções, depois filtra e ordena<br/>app.py")
     Out("Relatório do comparador<br/>JSON ou CSV")
     WEB("Catálogo web responsivo<br/>modo legado ou mestre · HTML/CSS/JS")
     HTTP("Cliente HTTP<br/>API v1")
@@ -92,8 +92,13 @@ python -m unittest discover -v
 
 O comparador aceita arquivo JSON regular de até 1 MB ou entrada padrão indicada por `-`. Rejeita links simbólicos finais e arquivos especiais, incluindo FIFO, sem exibir o caminho nos erros de abertura. Em POSIX, quando o sistema oferece as flags necessárias, evita seguir um link ou bloquear em uma FIFO trocada durante a abertura. Use diretórios confiáveis: isso não isola caminhos pais controlados por terceiros. Chaves JSON duplicadas são rejeitadas sem reproduzir seu conteúdo.
 
-Antes de gerar o relatório, o programa rejeita caracteres Unicode incompletos
-nos nomes e endereços usados na saída. Acentos e emojis válidos são preservados.
+Antes de aplicar os filtros de preço, caminhada e tempo total, o comparador
+valida os nomes, endereços, valores e duração total de **todas** as opções.
+Uma opção excluída por um limite não pode esconder dados inválidos; nesse caso,
+a CLI encerra com código 2, sem emitir relatório parcial em JSON ou CSV.
+Acentos e emojis válidos são preservados; caracteres Unicode incompletos são
+rejeitados. Os links são gerados apenas para opções que passam pelos filtros,
+sem realizar consultas de rede.
 
 Exportação CSV:
 

@@ -73,8 +73,9 @@ def run(data):
     opcoes = []
     for item in pontos:
         dirigir, andar, custo = (numero(item[campo]) for campo in ("carro", "caminhada", "preco"))
-        if custo > reais or andar > caminhada:
-            continue
+        # Validate every record, even when its values place it outside the
+        # requested limits. A stricter filter must not hide malformed input.
+        nome, local = texto(item["nome"]), texto(item["local"])
         try:
             total_minutos = dirigir + andar
         except OverflowError as exc:
@@ -82,10 +83,11 @@ def run(data):
         if type(total_minutos) is float and not isfinite(total_minutos):
             raise ValueError("A duração total não pode ser representada.")
 
+        if custo > reais or andar > caminhada:
+            continue
         if limite_total is not None and total_minutos > limite_total:
             continue
-        local = texto(item["local"])
-        opcoes.append({"minutos_caminhada": andar, "nome": texto(item["nome"]), "total_minutos": total_minutos,
+        opcoes.append({"minutos_caminhada": andar, "nome": nome, "total_minutos": total_minutos,
                        "custo": custo, "mapa_carro": rota(origem, local),
                        "mapa_caminhada": rota(local, destino, "a-pe")})
     campos = {"tempo": ("total_minutos", "custo"),
