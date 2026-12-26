@@ -11,6 +11,12 @@ as mensagens estáticas do contrato. Isso não impede que URLs com dados
 pessoais sejam capturadas pelo cliente ou infraestrutura; mantenha logs de
 acesso desativados e use somente valores fictícios nos testes.
 
+Os parâmetros de consulta da API v1 são escalares. Repetições de qualquer
+nome na mesma consulta, mesmo com valores iguais, retornam 422 com
+`{"detail":"Parâmetro de consulta repetido."}` e `Cache-Control: no-store`.
+A API não escolhe silenciosamente o último valor nem consulta o catálogo
+nesses casos. Nomes e valores recebidos não aparecem nesse erro.
+
 ## Base URL
 
 `/api/v1`
