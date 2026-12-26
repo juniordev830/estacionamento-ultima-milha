@@ -26,6 +26,7 @@ flowchart TD
     Prices("Seleção, histórico e comparação de preços<br/>modules/pricing/repository.py")
     Submit("Operador local<br/>cidade360.register_place")
     SubmitPrice("Operador local de preços<br/>cidade360.register_price")
+    PricePreview("Relatório de validação JSON<br/>sem contato com o banco")
     IBGE("Importador local de municípios<br/>cidade360.import_ibge")
     Taxonomy("Operadores locais<br/>cidade360.provision_catalog")
     PublicPlaces("Importador de instituições públicas<br/>cidade360.import_public_places")
@@ -43,7 +44,8 @@ flowchart TD
     API -->|"valida e delega a"| Places
     Places -->|"filtra e mede distância"| DB
     Submit -->|"confere papel restrito e insere candidato pendente"| DB
-    SubmitPrice -->|"insere observação pendente"| DB
+    SubmitPrice -->|"--validate"| PricePreview
+    SubmitPrice -->|"--apply ou modo legado: insere pendente"| DB
     IBGE -->|"insere códigos novos + proveniência"| DB
     Taxonomy -->|"taxonomia piloto e fontes inativas"| DB
     PublicPlaces -->|"insere pendentes com licença e proveniência"| DB
@@ -57,7 +59,7 @@ flowchart TD
   classDef card fill:#f1f3ff,stroke:#8b80ad,color:#222440
   classDef output fill:#e6f4ea,stroke:#82a993,color:#20362b
   class Input,CLI,Out,WEB,HTTP,API,Repo,Places,Prices,Submit,SubmitPrice,IBGE,Taxonomy,Master,Boundary,PublicPlaces,Annual card
-  class DB,AnnualReport output
+  class DB,AnnualReport,PricePreview output
   style MAPA fill:#e4e8fb,stroke:#9b8cba,color:#232642
   linkStyle default stroke:#51466e,stroke-width:2px
 ```
@@ -220,7 +222,9 @@ geográfico. A API leitora não publica candidatos antes da revisão independent
 O [guia de submissão de preços](docs/database/CADASTRO_PRECOS_LOCAL.md) explica
 como utilizar a identidade de escrita separada em PostgreSQL local. A CLI
 aceita valor decimal em string, chave, moeda e unidade exatas, fonte e instantes
-explícitos; insere uma observação pendente sem sobrescrever o histórico.
+explícitos. Use `--validate` para conferir o JSON localmente, sem credenciais,
+consulta ou gravação no banco; o modo `--apply` (ou o comando legado sem
+opção) insere uma observação pendente sem sobrescrever o histórico.
 A leitura não muda até a revisão independente. A comparação continua exigindo
 fonte não estimada e validade futura explícita, sem prometer preço atual.
 

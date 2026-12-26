@@ -1,4 +1,5 @@
 """Local observation submission, not a live price quote or public write API."""
+import argparse
 from datetime import datetime, timezone
 from decimal import Decimal
 import json
@@ -109,13 +110,17 @@ def insert_pending(dsn, item: PriceSubmission):
     return {"id": str(observation_id), "status": "PENDING"}
 
 
-def run(stdin, stdout, stderr, dsn):
+def run(stdin, stdout, stderr, dsn, *, validate_only=False):
     try:
         item = PriceSubmission.model_validate(read_submission(stdin.read(MAX_BYTES + 1)))
-        validate_local_dsn(dsn)
+        if not validate_only:
+            validate_local_dsn(dsn)
     except (ValueError, psycopg.Error, RecursionError):
         print("Entrada ou configuração local inválida.", file=stderr)
         return 2
+    if validate_only:
+        print(json.dumps({"valid": True}), file=stdout)
+        return 0
     try:
         result = insert_pending(dsn, item)
     except ValueError:
@@ -128,6 +133,18 @@ def run(stdin, stdout, stderr, dsn):
     return 0
 
 
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument("--validate", action="store_true",
+                        help="Valida o JSON sem acessar ou modificar o banco.")
+    action.add_argument("--apply", action="store_true",
+                        help="Submete a observação pendente (também o modo legado sem opção).")
+    args = parser.parse_args()
+    return run(sys.stdin.buffer, sys.stdout, sys.stderr,
+               os.environ.get("CIDADE360_PRICE_REGISTRATION_DSN", ""),
+               validate_only=args.validate)
+
+
 if __name__ == "__main__":
-    sys.exit(run(sys.stdin.buffer, sys.stdout, sys.stderr,
-                 os.environ.get("CIDADE360_PRICE_REGISTRATION_DSN", "")))
+    sys.exit(main())
