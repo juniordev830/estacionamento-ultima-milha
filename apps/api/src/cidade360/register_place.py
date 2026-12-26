@@ -1,4 +1,5 @@
 """Local, append-only submission of public points of interest for review."""
+import argparse
 import json
 import os
 import sys
@@ -85,13 +86,17 @@ def insert_pending(dsn, item: PlaceSubmission):
             "municipal_boundary_checked": match[0] is True}
 
 
-def run(stdin, stdout, stderr, dsn):
+def run(stdin, stdout, stderr, dsn, *, validate_only=False):
     try:
         item = parse_submission(stdin.read(MAX_BYTES + 1))
-        validate_local_dsn(dsn)
+        if not validate_only:
+            validate_local_dsn(dsn)
     except (ValueError, ValidationError, psycopg.Error, RecursionError):
         print("Entrada ou configuração local inválida.", file=stderr)
         return 2
+    if validate_only:
+        print(json.dumps({"valid": True}), file=stdout)
+        return 0
     try:
         result = insert_pending(dsn, item)
     except ValueError:
@@ -104,6 +109,18 @@ def run(stdin, stdout, stderr, dsn):
     return 0
 
 
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument("--validate", action="store_true",
+                        help="Valida o JSON sem acessar ou modificar o banco.")
+    action.add_argument("--apply", action="store_true",
+                        help="Submete o candidato pendente (também o modo legado sem opção).")
+    args = parser.parse_args()
+    return run(sys.stdin.buffer, sys.stdout, sys.stderr,
+               os.environ.get("CIDADE360_REGISTRATION_DSN", ""),
+               validate_only=args.validate)
+
+
 if __name__ == "__main__":
-    sys.exit(run(sys.stdin.buffer, sys.stdout, sys.stderr,
-                 os.environ.get("CIDADE360_REGISTRATION_DSN", "")))
+    sys.exit(main())
