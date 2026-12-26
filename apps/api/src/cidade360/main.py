@@ -6,7 +6,7 @@ import re
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, FastAPI, Path, Query, HTTPException, Request
+from fastapi import APIRouter, Depends, FastAPI, Path, Query, HTTPException, Request
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
 from psycopg import Error as DatabaseError
@@ -69,7 +69,19 @@ class MetadataResponse(BaseModel):
     api_version: str
 
 
-api_router = APIRouter(prefix=f"/api/{API_VERSION}")
+def reject_repeated_query_parameters(request: Request):
+    """All v1 query parameters are scalar; never silently select the last value."""
+    seen = set()
+    for name, _ in request.query_params.multi_items():
+        if name in seen:
+            # Neither user-controlled parameter names nor values belong in diagnostics.
+            raise HTTPException(status_code=422, detail="Parâmetro de consulta repetido.",
+                                headers={"Cache-Control": "no-store"})
+        seen.add(name)
+
+
+api_router = APIRouter(prefix=f"/api/{API_VERSION}",
+                      dependencies=[Depends(reject_repeated_query_parameters)])
 
 
 @api_router.get("/health", response_model=HealthResponse, tags=["system"])
