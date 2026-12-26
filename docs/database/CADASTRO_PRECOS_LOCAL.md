@@ -25,7 +25,7 @@ Exemplo exclusivamente fictício; use IDs existentes em seu banco e instantes
 reais da observação, não os valores abaixo como se fossem dados de mercado:
 
 ```bash
-PYTHONPATH=apps/api/src python -m cidade360.register_price <<'JSON'
+PYTHONPATH=apps/api/src python -m cidade360.register_price --validate <<'JSON'
 {"place_id":"30000000-0000-0000-0000-000000000001",
  "source_id":"20000000-0000-0000-0000-000000000001",
  "item_name":"Café fictício 500 g",
@@ -38,6 +38,12 @@ PYTHONPATH=apps/api/src python -m cidade360.register_price <<'JSON'
 JSON
 ```
 
+- O modo `--validate` só confere o formato e as regras locais. Não requer DSN,
+  não consulta referências nem verifica permissões do banco, não registra
+  observações. Responde apenas `{"valid": true}` quando válido. Para submeter o
+  mesmo JSON, repita com `--apply` (o comando legado sem opção permanece
+  equivalente a `--apply`). As opções são mutuamente exclusivas; opções
+  desconhecidas são recusadas antes de ler o JSON.
 - Um objeto JSON UTF-8 de até 16 KiB; sem chaves repetidas ou campos extras.
 - `item_name` e `unit` são textos exatos sem caracteres de controle ou espaços
   nas extremidades. Chave normalizada deve ser fornecida pelo operador em
@@ -61,8 +67,9 @@ JSON
   comparação vigente mesmo após revisão.
 
 A transação acrescenta uma nova linha PENDING: não atualiza valores anteriores.
-Resposta: ID e estado, sem ecoar dados. Código 0 indica submissão, 2 entrada ou
-referência/identidade inválida, 1 falha do banco sem sucesso confirmado. Em
+Resposta da submissão: ID e estado, sem ecoar dados. Código 0 indica validação
+ou submissão conforme o modo selecionado, 2 entrada ou referência/identidade
+inválida, 1 falha do banco sem sucesso confirmado. Em
 resultado incerto, confira a inserção com o administrador antes de repetir.
 
 ## Revisão independente e leitura

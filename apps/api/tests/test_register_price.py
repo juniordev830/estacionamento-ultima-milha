@@ -1,11 +1,15 @@
 import io
 import json
+import os
+from pathlib import Path
+import subprocess
+import sys
 import unittest
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from unittest.mock import patch
 
-from cidade360.register_price import run
+from cidade360.register_price import main, run
 
 
 def entry():
@@ -74,3 +78,63 @@ class PriceRegistrationTests(unittest.TestCase):
             code, out, err, insert = self.call(json.dumps(item).encode(), dsn)
             self.assertEqual((code, out), (2, ""))
             insert.assert_not_called()
+
+    def test_validate_only_without_database_or_private_echo(self):
+        """Preflight validates the same bytes as submission, without a connection."""
+        out, err = io.StringIO(), io.StringIO()
+        payload = json.dumps(entry() | {"item_name": "PRIVATE-FIXTURE"}).encode()
+        with patch("cidade360.register_price.insert_pending") as insert, patch(
+                "cidade360.register_price.validate_local_dsn") as validate_dsn:
+            self.assertEqual(run(io.BytesIO(payload), out, err, "",
+                                 validate_only=True), 0)
+            insert.assert_not_called()
+            validate_dsn.assert_not_called()
+        self.assertEqual(json.loads(out.getvalue()), {"valid": True})
+        self.assertEqual(err.getvalue(), "")
+        self.assertNotIn("PRIVATE-FIXTURE", out.getvalue())
+
+    def test_cli_validate_and_help_without_database(self):
+        env = os.environ | {"CIDADE360_PRICE_REGISTRATION_DSN": "",
+                            "PYTHONPATH": os.pathsep.join(filter(None, (
+                                str(Path(__file__).resolve().parents[1] / "src"),
+                                os.environ.get("PYTHONPATH"))))}
+        command = [sys.executable, "-m", "cidade360.register_price"]
+        def invoke(arguments, payload):
+            return subprocess.run(command + arguments, input=payload, capture_output=True,
+                                  env=env, timeout=10)
+        good = json.dumps(entry()).encode()
+        result = invoke(["--validate"], good)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), {"valid": True})
+        self.assertEqual(result.stderr, b"")
+        result = invoke(["--validate"], json.dumps(entry() | {"amount": "PRIVATE-FIXTURE"}).encode())
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(result.stdout, b"")
+        self.assertNotIn(b"PRIVATE-FIXTURE", result.stderr)
+        result = invoke(["--help"], b"")
+        self.assertEqual(result.returncode, 0)
+        self.assertIn(b"--validate", result.stdout)
+        result = invoke(["--invalid-option"], good)
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(result.stdout, b"")
+        self.assertIn(b"--invalid-option", result.stderr)
+        result = invoke(["--validate", "--apply"], good)
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(result.stdout, b"")
+
+    def test_cli_argument_modes_dispatch_before_reading_input(self):
+        with patch("cidade360.register_price.run", return_value=0) as invoke:
+            for args, preview in (([], False), (["--apply"], False), (["--validate"], True)):
+                with self.subTest(args=args), patch.object(sys, "argv", ["register_price", *args]):
+                    invoke.reset_mock()
+                    self.assertEqual(main(), 0)
+                    invoke.assert_called_once()
+                    self.assertIs(invoke.call_args.kwargs["validate_only"], preview)
+            for args in (["--unknown"], ["--val"], ["--validate", "--apply"]):
+                with self.subTest(args=args), patch.object(sys, "argv", ["register_price", *args]), patch(
+                        "sys.stderr", io.StringIO()):
+                    invoke.reset_mock()
+                    with self.assertRaises(SystemExit) as error:
+                        main()
+                    self.assertEqual(error.exception.code, 2)
+                    invoke.assert_not_called()
