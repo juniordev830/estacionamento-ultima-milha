@@ -111,9 +111,18 @@ function pager(name, render) {
       buttons(true, 0, true);
     }
   }
-  retry.addEventListener("click", load);
-  previous.addEventListener("click", () => { offset -= pageSize; load(); });
-  next.addEventListener("click", () => { offset += pageSize; load(); });
+  // Move focus before disabling the activated control. The result status is
+  // just before the cards, so Tab can reach the new results in reading order.
+  const resultStatus = byId(name + "-status");
+  resultStatus.tabIndex = -1;
+  function navigate(event, delta) {
+    if (document.activeElement === event.currentTarget) resultStatus.focus();
+    offset += delta;
+    load();
+  }
+  retry.addEventListener("click", event => navigate(event, 0));
+  previous.addEventListener("click", event => navigate(event, -pageSize));
+  next.addEventListener("click", event => navigate(event, pageSize));
   buttons(false);
   return {reset, search(nextPath, nextParams) {
     path = nextPath;

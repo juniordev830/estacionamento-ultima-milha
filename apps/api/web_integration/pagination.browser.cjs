@@ -65,13 +65,21 @@ const server = createServer((req, res) => {
       await page.getByRole("button", {name:"Buscar cidades"}).click();
       await status("12 resultado");
       const pagination = page.locator("#cities-pages");
-      await pagination.getByRole("button", {name:"Próxima"}).click();
+      const next = pagination.getByRole("button", {name:"Próxima"});
+      await next.focus();
+      await next.press("Enter");
       await status("Catálogo indisponível");
+      assert.equal(await page.evaluate(() => document.activeElement.id), "cities-status",
+        "Keyboard focus must remain in the results region when pagination disables controls");
       assert.equal(await page.locator("#cities-list .card").count(), 0);
       const retry = pagination.getByRole("button", {name:"Tentar novamente"});
       await retry.waitFor({state:"visible", timeout:2000});
-      await retry.click();
+      await retry.focus();
+      await retry.press("Enter");
       await status("1 resultado");
+      assert.equal(await page.evaluate(() => document.activeElement.id), "cities-status");
+      await page.keyboard.press("Tab");
+      assert.match(await page.evaluate(() => document.activeElement.getAttribute("aria-label")), /Cidade fictícia 13/);
       assert.match(await page.locator("#cities-list").innerText(), /Cidade fictícia 13/);
       assert.deepEqual(requests.map(url => [
         url.searchParams.get("offset"), url.searchParams.get("q"),
