@@ -18,7 +18,7 @@ flowchart TD
     Input("JSON regular até 1 MB ou stdin<br/>exemplo.json")
     CLI("Valida todas as opções, depois filtra e ordena<br/>app.py")
     Out("Relatório do comparador<br/>JSON ou CSV")
-    WEB("Catálogo web responsivo<br/>modo legado ou mestre · paginação e nova tentativa · HTML/CSS/JS")
+    WEB("Catálogo web responsivo<br/>modo legado ou mestre · paginação e nova tentativa · foco nos resultados · HTML/CSS/JS")
     HTTP("Cliente HTTP<br/>API v1")
     API("API, validação escalar e readiness<br/>apps/api/src/cidade360/main.py")
     Repo("Consultas de cidades<br/>modules/cities/repository.py")
@@ -237,7 +237,7 @@ Abra a página raiz após iniciar a API em loopback com catálogo provisionado.
 A interface consulta municípios (nome/UF/IBGE), lugares (nome/categoria/raio
 opcional com coordenadas fornecidas manualmente), detalhe e fonte do lugar,
 seleção de produto por combinação chave/moeda/unidade ou por definição mestre revisada, comparação vigente e histórico publicado no modo legado. Listagens são paginadas; dados vazios ou indisponíveis
-recebem aviso explícito. Se uma página falhar, **Tentar novamente** repete os mesmos filtros e o mesmo deslocamento (sem reiniciar a listagem). Preços permanecem strings decimais, sem conversão.
+recebem aviso explícito. Se uma página falhar, **Tentar novamente** repete os mesmos filtros e o mesmo deslocamento (sem reiniciar a listagem). Ao acionar a paginação ou nova tentativa com foco no botão, o foco segue para o estado dos resultados antes de desativar os controles; Tab alcança os novos cartões ou os controles disponíveis, sem retornar ao início da página. Preços permanecem strings decimais, sem conversão.
 A web não solicita GPS, não armazena consultas e não depende de CDNs ou serviços
 externos. Não use coordenadas pessoais; mantenha os logs de acesso HTTP
 desabilitados nesta interface local, pois o filtro envia parâmetros de consulta.
