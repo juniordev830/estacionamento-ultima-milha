@@ -1,0 +1,96 @@
+// Exercise pagination over loopback with fictitious catalog records only.
+"use strict";
+const assert = require("node:assert/strict");
+const {createServer} = require("node:http");
+const {readFileSync} = require("node:fs");
+const {join} = require("node:path");
+const {chromium} = require(process.env.CIDADE360_PLAYWRIGHT_MODULE || "playwright-core");
+const root = join(__dirname, "../src/cidade360/web");
+const files = {
+  "/": ["index.html", "text/html"],
+  "/catalog/catalog.css": ["catalog.css", "text/css"],
+  "/catalog/catalog.js": ["catalog.js", "application/javascript"],
+};
+const records = Array.from({length:14}, (_, index) => ({
+  id: String(index + 1), name: index === 13 ? "Outra demonstração" : "Cidade fictícia " + (index + 1),
+  state_code: "RN", ibge_code: null,
+}));
+let failed = false;
+const server = createServer((req, res) => {
+  const url = new URL(req.url, "http://127.0.0.1");
+  if (files[url.pathname]) {
+    const [name, mime] = files[url.pathname];
+    res.writeHead(200, {"Content-Type": mime});
+    return res.end(readFileSync(join(root, name)));
+  }
+  if (url.pathname === "/api/v1/categories") return res.end("[]");
+  if (url.pathname === "/api/v1/cities") {
+    const offset = Number(url.searchParams.get("offset"));
+    if (offset === 12 && !failed) {
+      failed = true;
+      res.writeHead(503);
+      return res.end("{}");
+    }
+    const query = url.searchParams.get("q") || "";
+    const selected = records.filter(city => city.name.includes(query));
+    return res.end(JSON.stringify(selected.slice(offset, offset + 12)));
+  }
+  res.writeHead(404);
+  res.end();
+});
+(async () => {
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  const origin = "http://127.0.0.1:" + server.address().port;
+  let browser;
+  try {
+    browser = await chromium.launch({executablePath:process.env.CIDADE360_CHROMIUM_PATH});
+    for (const width of [390,1366]) {
+      failed = false;
+      const page = await browser.newPage({viewport:{width,height:900}});
+      const requests = [], external = [], errors = [];
+      await page.route("**/*", route => {
+        if (new URL(route.request().url()).origin === origin) return route.continue();
+        external.push(route.request().url());
+        return route.abort();
+      });
+      page.on("pageerror", error => errors.push(String(error)));
+      page.on("request", request => {
+        if (request.url().includes("/api/v1/cities?")) requests.push(new URL(request.url()));
+      });
+      const status = text => page.waitForFunction(value =>
+        document.getElementById("cities-status").textContent.includes(value), text);
+      await page.goto(origin);
+      await status("12 resultado");
+      await page.locator("#city-query").fill("fictícia");
+      await page.getByRole("button", {name:"Buscar cidades"}).click();
+      await status("12 resultado");
+      const pagination = page.locator("#cities-pages");
+      await pagination.getByRole("button", {name:"Próxima"}).click();
+      await status("Catálogo indisponível");
+      assert.equal(await page.locator("#cities-list .card").count(), 0);
+      const retry = pagination.getByRole("button", {name:"Tentar novamente"});
+      await retry.waitFor({state:"visible", timeout:2000});
+      await retry.click();
+      await status("1 resultado");
+      assert.match(await page.locator("#cities-list").innerText(), /Cidade fictícia 13/);
+      assert.deepEqual(requests.map(url => [
+        url.searchParams.get("offset"), url.searchParams.get("q"),
+      ]), [["0",null],["0","fictícia"],["12","fictícia"],["12","fictícia"]]);
+      assert.equal(await retry.isVisible(), false);
+      assert.equal(await pagination.getByRole("button",{name:"Próxima"}).isDisabled(),true);
+      await page.locator("#city-query").fill("nenhum");
+      await page.getByRole("button",{name:"Buscar cidades"}).click();
+      await status("Nenhum resultado");
+      assert.equal(await retry.isVisible(),false);
+      assert.equal(await pagination.getByRole("button",{name:"Anterior"}).isDisabled(),true);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true);
+      assert.deepEqual(external,[]);
+      assert.deepEqual(errors,[]);
+      await page.close();
+      console.log(width + "px: retry preserves offset, no stale rows, correct empty state");
+    }
+  } finally {
+    await browser?.close();
+    await new Promise(resolve => server.close(resolve));
+  }
+})().catch(error => { console.error(error); process.exitCode = 1; });

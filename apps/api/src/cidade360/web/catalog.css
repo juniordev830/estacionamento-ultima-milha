@@ -34,7 +34,7 @@ fieldset { border:0; padding:0; margin:0; min-width:0; }
 .card { border:1px solid var(--line); border-radius:.6rem; padding:.75rem; display:flex; flex-direction:column; gap:.25rem; min-width:0; }
 .card p { color:var(--muted); font-size:.88rem; margin:0; overflow-wrap:anywhere; }
 .card button { margin-top:auto; text-align:left; }
-.pages { display:flex; align-items:center; gap:.6rem; margin:.8rem 0; }
+.pages { display:flex; flex-wrap:wrap; align-items:center; gap:.6rem; margin:.8rem 0; }
 .pages button { width:auto; background:white; color:var(--green); border:1px solid #adbfba; }
 .pages span { font-size:.86rem; margin:auto; text-align:center; }
 .selection { background:#edf7f3; padding:.6rem .8rem; border-left:3px solid var(--green); font-weight:650; overflow-wrap:anywhere; }

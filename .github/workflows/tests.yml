@@ -116,6 +116,7 @@ jobs:
           done
           curl -fsS http://127.0.0.1:8765/api/v1/ready
           node apps/api/web_integration/catalog.browser.cjs
+          node apps/api/web_integration/pagination.browser.cjs
           kill "$WEB_PID"
           wait "$WEB_PID" || true
           trap - EXIT
