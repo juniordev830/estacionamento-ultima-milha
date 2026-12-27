@@ -8,6 +8,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, FastAPI, Path, Query, HTTPException, Request
 from fastapi.responses import JSONResponse
+from fastapi.routing import APIRoute
 from fastapi.exceptions import RequestValidationError
 from psycopg import Error as DatabaseError
 from pydantic import AfterValidator, AwareDatetime, BaseModel, BeforeValidator
@@ -69,8 +70,8 @@ class MetadataResponse(BaseModel):
     api_version: str
 
 
-def reject_repeated_query_parameters(request: Request):
-    """All v1 query parameters are scalar; never silently select the last value."""
+def validate_query_parameters(request: Request):
+    """All v1 query parameters are named scalars on their own route."""
     seen = set()
     for name, _ in request.query_params.multi_items():
         if name in seen:
@@ -78,10 +79,21 @@ def reject_repeated_query_parameters(request: Request):
             raise HTTPException(status_code=422, detail="Parâmetro de consulta repetido.",
                                 headers={"Cache-Control": "no-store"})
         seen.add(name)
+    if not seen:
+        return
+    # FastAPI builds these fields from the very endpoint signature it validates,
+    # keeping the guard aligned with the documented scalar query contract. Path
+    # parameters and router-level Request dependencies are not query fields.
+    route = request.scope.get("route")
+    if not isinstance(route, APIRoute) or seen.difference(
+        field.alias for field in route.dependant.query_params
+    ):
+        raise HTTPException(status_code=422, detail="Parâmetro de consulta não reconhecido.",
+                            headers={"Cache-Control": "no-store"})
 
 
 api_router = APIRouter(prefix=f"/api/{API_VERSION}",
-                      dependencies=[Depends(reject_repeated_query_parameters)])
+                      dependencies=[Depends(validate_query_parameters)])
 
 
 @api_router.get("/health", response_model=HealthResponse, tags=["system"])
