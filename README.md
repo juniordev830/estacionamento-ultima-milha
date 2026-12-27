@@ -237,7 +237,7 @@ Abra a página raiz após iniciar a API em loopback com catálogo provisionado.
 A interface consulta municípios (nome/UF/IBGE), lugares (nome/categoria/raio
 opcional com coordenadas fornecidas manualmente), detalhe e fonte do lugar,
 seleção de produto por combinação chave/moeda/unidade ou por definição mestre revisada, comparação vigente e histórico publicado no modo legado. Listagens são paginadas; dados vazios ou indisponíveis
-recebem aviso explícito. Se uma página falhar, **Tentar novamente** repete os mesmos filtros e o mesmo deslocamento (sem reiniciar a listagem). Ao acionar a paginação ou nova tentativa com foco no botão, o foco segue para o estado dos resultados antes de desativar os controles; Tab alcança os novos cartões ou os controles disponíveis, sem retornar ao início da página. Preços permanecem strings decimais, sem conversão.
+recebem aviso explícito. Se uma página falhar, **Tentar novamente** repete os mesmos filtros e o mesmo deslocamento (sem reiniciar a listagem). Ao acionar a paginação ou nova tentativa com foco no botão, o foco segue para o estado dos resultados antes de desativar os controles; Tab alcança os novos cartões ou os controles disponíveis, sem retornar ao início da página. Ao carregar mais categorias, o foco permanece na região de estado da consulta, inclusive em caso de falha ou na última página; a mensagem informa o total de categorias únicas carregadas. Preços permanecem strings decimais, sem conversão.
 A web não solicita GPS, não armazena consultas e não depende de CDNs ou serviços
 externos. Não use coordenadas pessoais; mantenha os logs de acesso HTTP
 desabilitados nesta interface local, pois o filtro envia parâmetros de consulta.

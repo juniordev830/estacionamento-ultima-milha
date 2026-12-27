@@ -313,7 +313,12 @@ function categoryLabel(category) {
 }
 async function loadCategories() {
   const button = byId("more-categories");
+  const resultStatus = byId("categories-status");
+  resultStatus.tabIndex = -1;
+  // Disabling the focused button otherwise drops keyboard focus to the body.
+  if (document.activeElement === button) resultStatus.focus();
   button.disabled = true;
+  status("categories-status", "Consultando categorias…");
   try {
     const rows = await api("categories", {limit:100, offset:categoryOffset});
     if (!Array.isArray(rows)) throw new CatalogError("Resposta de categorias inesperada.");
@@ -330,7 +335,8 @@ async function loadCategories() {
     }
     categoryOffset += rows.length;
     button.disabled = rows.length < 100 || categoryOffset > 100000;
-    status("categories-status", button.disabled ? "" : categoryOffset + " categorias carregadas; há mais páginas possíveis.");
+    status("categories-status", loadedCategories.size + " categorias carregadas."
+      + (button.disabled ? "" : " Há mais páginas possíveis."));
   } catch (error) {
     status("categories-status", publicError(error), true);
     button.disabled = false;
