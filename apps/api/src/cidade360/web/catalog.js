@@ -68,8 +68,14 @@ function publicError(error) {
 function pager(name, render) {
   const controls = byId(name + "-pages");
   const [previous, next] = controls.querySelectorAll("button");
+  const retry = node("button", "Tentar novamente");
+  retry.type = "button";
+  retry.hidden = true;
+  controls.append(retry);
   let path = null, params = {}, offset = 0, request = null;
-  function buttons(loaded, count = 0) {
+  function buttons(loaded, count = 0, failed = false) {
+    retry.hidden = !failed;
+    retry.disabled = !failed;
     previous.disabled = !loaded || offset === 0;
     next.disabled = !loaded || count < pageSize || offset + pageSize > 100000;
     controls.querySelector("span").textContent = path ? "Página " + (Math.floor(offset / pageSize) + 1) : "";
@@ -102,9 +108,10 @@ function pager(name, render) {
     } catch (error) {
       if (operation !== request) return;
       status(name + "-status", publicError(error), true);
-      buttons(true);
+      buttons(true, 0, true);
     }
   }
+  retry.addEventListener("click", load);
   previous.addEventListener("click", () => { offset -= pageSize; load(); });
   next.addEventListener("click", () => { offset += pageSize; load(); });
   buttons(false);

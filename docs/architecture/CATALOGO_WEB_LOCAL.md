@@ -48,7 +48,7 @@ O operador do servidor ainda pode observar as requisições; não há promessa
 de privacidade absoluta.
 
 Cada listagem usa páginas de até 12 resultados; categorias são carregadas
-em blocos de até 100. Os filtros sobrevivem à paginação. Uma nova seleção
+em blocos de até 100. Os filtros sobrevivem à paginação. Se uma página falhar, o botão **Tentar novamente** permite repetir somente essa consulta, mantendo filtros e deslocamento; ele não aparece ao receber uma página vazia ou válida. Uma nova pesquisa cancela a anterior e reinicia a página. Uma nova seleção
 invalida detalhes e resultados de preço anteriores. Catálogo vazio,
 indisponível e erros de entrada têm mensagens próprias. A interface
 não oferece escrita, autenticação, administração, reservas ou rotas novas.
@@ -82,7 +82,20 @@ da aplicação. Inicie a API com a base fictícia em 127.0.0.1:8765
 node apps/api/web_integration/catalog.browser.cjs
 ```
 
-O teste verifica fluxos efetivos de filtros, paginação, IBGE e raio, detalhe de lugar,
+Para verificar a nova tentativa independentemente do PostGIS, o script
+`apps/api/web_integration/pagination.browser.cjs` serve os ativos e respostas
+fictícias por HTTP loopback, com falha temporária na segunda página. Use as
+mesmas variáveis de Chromium/Playwright:
+
+```bash
+node apps/api/web_integration/pagination.browser.cjs
+```
+
+O teste verifica a segunda página recuperada sem alterar o deslocamento,
+a ausência de resultados obsoletos, uma consulta vazia e ausência de
+conexões externas, erros JavaScript ou overflow em duas dimensões.
+
+O teste PostGIS verifica fluxos efetivos de filtros, paginação, IBGE e raio, detalhe de lugar,
 comparação decimal, histórico, mudança de município sem dados obsoletos,
 valores de resposta com markup tratados como texto, vazio, indisponibilidade,
 ausência de requests externos, erros JavaScript e overflow horizontal
