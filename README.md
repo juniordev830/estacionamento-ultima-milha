@@ -20,7 +20,7 @@ flowchart TD
     Out("Relatório do comparador<br/>JSON ou CSV")
     WEB("Catálogo web responsivo<br/>modo legado ou mestre · paginação e nova tentativa · foco nos resultados · HTML/CSS/JS")
     HTTP("Cliente HTTP<br/>API v1")
-    API("API, validação escalar e readiness<br/>apps/api/src/cidade360/main.py")
+    API("API, filtros escalares declarados e readiness<br/>apps/api/src/cidade360/main.py")
     Repo("Consultas de cidades<br/>modules/cities/repository.py")
     Places("Consultas de categorias e lugares<br/>modules/places/repository.py")
     Prices("Seleção, histórico e comparação de preços<br/>modules/pricing/repository.py")
@@ -140,7 +140,7 @@ PYTHONPATH=apps/api/src python -m uvicorn cidade360.main:app --host 127.0.0.1 --
 O catálogo requer um PostgreSQL/PostGIS já migrado e o DSN explícito em
 `CIDADE360_DATABASE_DSN` (variável de ambiente, nunca versione o valor).
 Use uma conta com leitura apenas nas colunas públicas necessárias; o script de papéis descartáveis em `infrastructure/database/tests/cities_api_reader.sql` demonstra as permissões mínimas verificadas no CI.
-A API v1 rejeita parâmetros de consulta repetidos (mesmo com valores iguais) com HTTP 422, sem reproduzir os nomes ou valores recebidos e sem consultar o catálogo. Envie cada parâmetro uma única vez.
+A API v1 rejeita parâmetros de consulta repetidos (mesmo com valores iguais) ou não declarados para a rota com HTTP 422, sem reproduzir os nomes ou valores recebidos e sem consultar o catálogo. Envie apenas filtros documentados, uma única vez cada; um erro de digitação não deve ampliar silenciosamente o resultado.
 
 Para consultar uma página, use `/api/v1/cities?limit=20&offset=0`. O array
 continua com os mesmos campos e, sem esses parâmetros, a lista continua

@@ -14,8 +14,14 @@ acesso desativados e use somente valores fictícios nos testes.
 Os parâmetros de consulta da API v1 são escalares. Repetições de qualquer
 nome na mesma consulta, mesmo com valores iguais, retornam 422 com
 `{"detail":"Parâmetro de consulta repetido."}` e `Cache-Control: no-store`.
-A API não escolhe silenciosamente o último valor nem consulta o catálogo
-nesses casos. Nomes e valores recebidos não aparecem nesse erro.
+Nomes não declarados para a rota (incluindo filtros de outras rotas ou com
+grafia incorreta) retornam 422 com
+`{"detail":"Parâmetro de consulta não reconhecido."}` e `Cache-Control: no-store`.
+Rotas sem parâmetros de consulta também rejeitam nomes desconhecidos; parâmetros
+de caminho não são filtros. A API não escolhe silenciosamente o último valor,
+não amplia a consulta descartando filtros e não consulta o catálogo nesses
+casos. Nomes e valores recebidos não aparecem nesses erros. Envie apenas
+os parâmetros descritos no contrato/OpenAPI da rota, com grafia exata.
 
 ## Base URL
 
