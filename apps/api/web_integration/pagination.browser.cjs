@@ -15,7 +15,10 @@ const records = Array.from({length:14}, (_, index) => ({
   id: String(index + 1), name: index === 13 ? "Outra demonstração" : "Cidade fictícia " + (index + 1),
   state_code: "RN", ibge_code: null,
 }));
-let failed = false;
+let failed = false, categoriesFailed = false;
+const categories = Array.from({length:101}, (_, index) => ({
+  id: "category-" + index, name: "Categoria fictícia " + (index + 1), parent_id:null,
+}));
 const server = createServer((req, res) => {
   const url = new URL(req.url, "http://127.0.0.1");
   if (files[url.pathname]) {
@@ -23,7 +26,15 @@ const server = createServer((req, res) => {
     res.writeHead(200, {"Content-Type": mime});
     return res.end(readFileSync(join(root, name)));
   }
-  if (url.pathname === "/api/v1/categories") return res.end("[]");
+  if (url.pathname === "/api/v1/categories") {
+    const offset = Number(url.searchParams.get("offset"));
+    if (offset === 100 && !categoriesFailed) {
+      categoriesFailed = true;
+      res.writeHead(503);
+      return res.end("{}");
+    }
+    return res.end(JSON.stringify(categories.slice(offset, offset + 100)));
+  }
   if (url.pathname === "/api/v1/cities") {
     const offset = Number(url.searchParams.get("offset"));
     if (offset === 12 && !failed) {
@@ -46,6 +57,7 @@ const server = createServer((req, res) => {
     browser = await chromium.launch({executablePath:process.env.CIDADE360_CHROMIUM_PATH});
     for (const width of [390,1366]) {
       failed = false;
+      categoriesFailed = false;
       const page = await browser.newPage({viewport:{width,height:900}});
       const requests = [], external = [], errors = [];
       await page.route("**/*", route => {
@@ -91,11 +103,29 @@ const server = createServer((req, res) => {
       await status("Nenhum resultado");
       assert.equal(await retry.isVisible(),false);
       assert.equal(await pagination.getByRole("button",{name:"Anterior"}).isDisabled(),true);
+      // Category pagination disables its button while loading. Keep keyboard focus
+      // on the status even on failure and final page, and announce the final count.
+      await page.locator("#city-query").fill("fictícia");
+      await page.getByRole("button",{name:"Buscar cidades"}).click();
+      await status("12 resultado");
+      await page.locator("#cities-list .card button").first().click();
+      const more = page.locator("#more-categories");
+      await more.focus();
+      await more.press("Enter");
+      await page.waitForFunction(() => document.getElementById("categories-status").textContent.includes("Catálogo indisponível"));
+      assert.equal(await page.evaluate(() => document.activeElement.id),"categories-status");
+      await more.focus();
+      await more.press("Enter");
+      await page.waitForFunction(() => document.querySelectorAll("#place-category option").length === 102);
+      assert.equal(await page.evaluate(() => document.activeElement.id),"categories-status");
+      assert.match(await page.locator("#categories-status").innerText(), /101 categorias carregadas/);
+      assert.equal(await more.isDisabled(),true);
+      assert.equal(await new Set(await page.locator("#place-category option").evaluateAll(options => options.map(o => o.value))).size,102);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true);
       assert.deepEqual(external,[]);
       assert.deepEqual(errors,[]);
       await page.close();
-      console.log(width + "px: retry preserves offset, no stale rows, correct empty state");
+      console.log(width + "px: retry preserves offset, no stale rows, correct empty state, category focus and final count");
     }
   } finally {
     await browser?.close();

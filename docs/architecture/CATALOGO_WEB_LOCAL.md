@@ -48,7 +48,7 @@ O operador do servidor ainda pode observar as requisições; não há promessa
 de privacidade absoluta.
 
 Cada listagem usa páginas de até 12 resultados; categorias são carregadas
-em blocos de até 100. Os filtros sobrevivem à paginação. Se uma página falhar, o botão **Tentar novamente** permite repetir somente essa consulta, mantendo filtros e deslocamento; ele não aparece ao receber uma página vazia ou válida. Uma nova pesquisa cancela a anterior e reinicia a página. Uma nova seleção
+em blocos de até 100. Ao acionar o botão de mais categorias, o foco do teclado vai para o estado da consulta antes de desativar o botão; a última página anuncia o total de categorias únicas. Em caso de falha o botão volta a ficar disponível sem perder o deslocamento. Os filtros sobrevivem à paginação. Se uma página falhar, o botão **Tentar novamente** permite repetir somente essa consulta, mantendo filtros e deslocamento; ele não aparece ao receber uma página vazia ou válida. Uma nova pesquisa cancela a anterior e reinicia a página. Uma nova seleção
 invalida detalhes e resultados de preço anteriores. Catálogo vazio,
 indisponível e erros de entrada têm mensagens próprias. A interface
 não oferece escrita, autenticação, administração, reservas ou rotas novas.
