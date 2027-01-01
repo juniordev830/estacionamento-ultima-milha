@@ -15,9 +15,9 @@ O [comparador legado](app.py) e a [API Cidade 360](apps/api/src/cidade360/main.p
 ```mermaid
 flowchart TD
   subgraph MAPA["Fluxo do projeto"]
-    Input("JSON regular até 1 MB ou stdin<br/>exemplo.json")
-    CLI("Valida todas as opções, depois filtra e ordena<br/>app.py")
-    Out("Relatório do comparador<br/>JSON ou CSV")
+    Input("JSON regular com conferência de identidade até 1 MB ou stdin<br/>exemplo.json")
+    CLI("Valida todas as opções e controles de texto<br/>depois filtra e ordena · app.py")
+    Out("Relatório do comparador<br/>JSON, CSV, resumo agregado<br/>alternativas eficientes ou diagnóstico")
     WEB("Catálogo web responsivo<br/>modo legado ou mestre · paginação e nova tentativa · foco nos resultados · HTML/CSS/JS")
     HTTP("Cliente HTTP<br/>API v1")
     API("API, filtros escalares declarados e readiness<br/>apps/api/src/cidade360/main.py")
@@ -93,24 +93,85 @@ python app.py exemplo.json
 python -m unittest discover -v
 ```
 
-O comparador aceita arquivo JSON regular de até 1 MB ou entrada padrão indicada por `-`. Rejeita links simbólicos finais e arquivos especiais, incluindo FIFO, sem exibir o caminho nos erros de abertura. Em POSIX, quando o sistema oferece as flags necessárias, evita seguir um link ou bloquear em uma FIFO trocada durante a abertura. Use diretórios confiáveis: isso não isola caminhos pais controlados por terceiros. Chaves JSON duplicadas são rejeitadas sem reproduzir seu conteúdo.
+O comparador aceita arquivo JSON regular de até 1 MB ou entrada padrão indicada por `-`. Rejeita links simbólicos finais e arquivos especiais, incluindo FIFO, sem exibir o caminho nos erros de abertura. Em POSIX, quando o sistema oferece as flags necessárias, evita seguir um link ou bloquear em uma FIFO trocada durante a abertura. Confere identidade, tamanho e datas observáveis do arquivo antes e após a leitura; rejeita mudanças detectadas sem emitir relatório. Não é uma captura transacional: use diretórios confiáveis e evite edição simultânea; isso não isola caminhos pais controlados por terceiros. Chaves JSON duplicadas são rejeitadas sem reproduzir seu conteúdo.
 
 Antes de aplicar os filtros de preço, caminhada e tempo total, o comparador
 valida os nomes, endereços, valores e duração total de **todas** as opções.
 Uma opção excluída por um limite não pode esconder dados inválidos; nesse caso,
 a CLI encerra com código 2, sem emitir relatório parcial em JSON ou CSV.
-Acentos e emojis válidos são preservados; caracteres Unicode incompletos são
-rejeitados. A serialização completa ocorre antes da saída: se o relatório não
+Acentos e emojis válidos são preservados; caracteres Unicode incompletos e
+controles C0/C1 (incluindo tabulação, quebras de linha, escape terminal e DEL)
+são rejeitados antes dos filtros e sem reproduzir o texto de entrada no erro. A serialização completa ocorre antes da saída: se o relatório não
 puder ser convertido (por exemplo, soma inteira acima do limite decimal do
 Python), a CLI retorna código 2 sem relatório parcial. Falhas de escrita no
 destino da saída não constituem uma gravação transacional. Os links são gerados apenas para opções que passam pelos filtros,
 sem realizar consultas de rede.
 
-Exportação CSV:
+Exportação CSV (prefixos de fórmula são neutralizados mesmo quando precedidos
+por espaços ou BOM; isso não garante segurança em todos os importadores):
 
 ```bash
 python app.py exemplo.json --csv > relatorio.csv
 ```
+
+Resumo JSON para compartilhamento com menos detalhes identificáveis:
+
+```bash
+python app.py exemplo.json --resumo
+```
+
+O resumo mantém os mesmos limites e validações do relatório detalhado, mas
+retorna somente quantidades de opções aceitas e rejeitadas e os valores
+mínimos/máximos de custo (reais) e tempo total (minutos) das aceitas. Sem
+opções aceitas, esses valores são `null`. Não exibe nomes, endereços ou links
+de rota; não pode ser combinado com `--csv`. Agregados de grupos pequenos
+ainda podem revelar informações por inferência; confira antes de compartilhar.
+
+### Diagnóstico dos limites (CLI)
+
+```bash
+python app.py exemplo.json --diagnostico-limites
+```
+
+O diagnóstico explica por que as alternativas fornecidas não passaram pelos
+limites, sem mostrar nomes, endereços, links, valores individuais ou os
+próprios valores dos limites. A validação e os critérios são os mesmos
+do comparador detalhado: igualdade com o limite é aceita.
+
+- `por_criterio`: número de opções acima de cada limite (uma opção pode
+  contribuir para mais de um contador).
+- `combinacoes_exclusivas`: sete combinações possíveis de critérios
+  excedidos, incluindo zeros; cada opção excluída aparece em exatamente uma
+  combinação. A soma coincide com `fora_do_limite`.
+- `limite_total_configurado`: indica se o limite combinado de direção e
+  caminhada foi informado; quando ausente, o contador de tempo total é zero.
+
+A entrada é validada integralmente e não é modificada. O modo é incompatível
+com `--csv`, `--resumo` e `--eficientes`. O relatório usa apenas estimativas
+fornecidas pelo usuário, sem consulta à rede; não mede disponibilidade real,
+segurança ou acessibilidade. Contagens agregadas não garantem anonimato.
+
+### Alternativas eficientes (CLI)
+
+```bash
+python app.py exemplo.json --eficientes
+```
+
+Após validar a entrada completa e aplicar os mesmos limites, o comparador
+retorna apenas as alternativas não dominadas: uma alternativa é descartada
+quando outra custa no máximo o mesmo, tem tempo total e caminhada no máximo
+iguais e é estritamente melhor em pelo menos uma das três medidas. Empates
+exatos são mantidos, assim como trocas legítimas entre preço, tempo e caminhada.
+O resultado mantém a ordenação solicitada, inclui `minutos_caminhada` para
+comparar as opções e distingue `dentro_do_limite` (todas as aceitas),
+`eficientes` (quantas foram exibidas) e `opcoes_dominadas` (quantas foram
+omitidas). O modo não pode ser combinado com `--csv` ou `--resumo`.
+
+A comparação tem custo quadrático, limitado às 100 opções de entrada. Não
+estima dados de trânsito nem verifica disponibilidade, segurança, qualidade ou
+acessibilidade física: depende dos valores fornecidos. Como o JSON detalhado,
+inclui nomes e links de rota; use `--resumo` quando quiser reduzir exposição.
+Nenhum link é aberto automaticamente.
 
 ## Executar a API em desenvolvimento
 
