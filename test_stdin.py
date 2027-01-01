@@ -91,3 +91,43 @@ class StdinInputTest(unittest.TestCase):
         self.assertEqual(result.stdout, b"")
         self.assertIn(b"Campo JSON repetido", result.stderr)
         self.assertNotIn(b"fictional-private-marker", result.stderr)
+
+    def test_file_changed_after_open_does_not_return_new_contents(self):
+        from unittest.mock import patch
+        import app
+
+        with TemporaryDirectory() as directory:
+            source = Path(directory) / "fixture.json"
+            source.write_bytes(b'{"fictional":1}')
+            original_fstat = os.fstat
+
+            def changed_after_stat(fd):
+                snapshot = original_fstat(fd)
+                source.write_bytes(b'{"fictional":123}')
+                return snapshot
+
+            with patch("app.os.fstat", side_effect=changed_after_stat):
+                with self.assertRaisesRegex(ValueError, "arquivo regular"):
+                    app.read_input(str(source))
+
+    @unittest.skipUnless(os.name == "posix", "POSIX replacement of open file")
+    def test_path_replaced_after_open_is_rejected(self):
+        from unittest.mock import patch
+        import app
+
+        with TemporaryDirectory() as directory:
+            source = Path(directory) / "fixture.json"
+            replacement = source.with_suffix(".new")
+            source.write_bytes(b'{"fictional":1}')
+            replacement.write_bytes(b'{"fictional":2}')
+            original_fstat = os.fstat
+
+            def replaced_after_stat(fd):
+                snapshot = original_fstat(fd)
+                if replacement.exists():
+                    replacement.replace(source)
+                return snapshot
+
+            with patch("app.os.fstat", side_effect=replaced_after_stat):
+                with self.assertRaisesRegex(ValueError, "arquivo regular"):
+                    app.read_input(str(source))

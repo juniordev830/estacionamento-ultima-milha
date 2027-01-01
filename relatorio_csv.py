@@ -6,7 +6,11 @@ def celula(valor):
     if not isinstance(valor, str):
         return valor
     prefixos = ("=", "+", "-", "@", "＝", "＋", "－", "＠")
-    if valor.lstrip().startswith(prefixos) or valor.startswith(("\t", "\r", "\n")):
+    # A BOM and whitespace may be ignored by spreadsheet importers.
+    indice = 0
+    while indice < len(valor) and (valor[indice].isspace() or valor[indice] == "\ufeff"):
+        indice += 1
+    if valor.startswith(prefixos, indice) or valor.startswith(("\t", "\r", "\n")):
         return "'" + valor
     return valor
 

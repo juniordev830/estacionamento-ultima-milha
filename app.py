@@ -11,6 +11,8 @@ def texto(value):
         value.encode("utf-8")
     except UnicodeEncodeError:
         raise ValueError("O texto contém caractere Unicode incompleto.") from None
+    if any(ord(char) < 32 or 127 <= ord(char) <= 159 for char in value):
+        raise ValueError("O texto contém caractere de controle.")
     return value.strip()
 
 
@@ -55,7 +57,7 @@ def rota(origem, destino, modo="carro", paradas=(), evitar_pedagios=False):
     return _url("dir/", params)
 
 
-def run(data):
+def run(data, *, diagnostico=False):
     if not isinstance(data, dict):
         raise ValueError("A entrada deve ser um objeto JSON.")
     pontos = data.get("opcoes")
@@ -71,6 +73,12 @@ def run(data):
         raise ValueError("ordenar_por deve ser tempo, preco ou caminhada.")
     limite_total = numero(data["teto_total_min"]) if "teto_total_min" in data else None
     opcoes = []
+    criterios = ("preco", "caminhada", "tempo_total")
+    por_criterio = dict.fromkeys(criterios, 0)
+    combinacoes = {
+        "+".join(c for i, c in enumerate(criterios) if mask & (1 << i)): 0
+        for mask in range(1, 8)
+    }
     for item in pontos:
         dirigir, andar, custo = (numero(item[campo]) for campo in ("carro", "caminhada", "preco"))
         # Validate every record, even when its values place it outside the
@@ -83,13 +91,28 @@ def run(data):
         if type(total_minutos) is float and not isfinite(total_minutos):
             raise ValueError("A duração total não pode ser representada.")
 
-        if custo > reais or andar > caminhada:
-            continue
-        if limite_total is not None and total_minutos > limite_total:
+        excedidos = tuple(c for c, excedeu in zip(criterios, (
+            custo > reais, andar > caminhada,
+            limite_total is not None and total_minutos > limite_total,
+        )) if excedeu)
+        if excedidos:
+            if diagnostico:
+                for criterio_excedido in excedidos:
+                    por_criterio[criterio_excedido] += 1
+                combinacoes["+".join(excedidos)] += 1
             continue
         opcoes.append({"minutos_caminhada": andar, "nome": nome, "total_minutos": total_minutos,
                        "custo": custo, "mapa_carro": rota(origem, local),
                        "mapa_caminhada": rota(local, destino, "a-pe")})
+    if diagnostico:
+        return {
+            "total_opcoes": len(pontos),
+            "dentro_do_limite": len(opcoes),
+            "fora_do_limite": len(pontos) - len(opcoes),
+            "limite_total_configurado": limite_total is not None,
+            "por_criterio": por_criterio,
+            "combinacoes_exclusivas": combinacoes,
+        }
     campos = {"tempo": ("total_minutos", "custo"),
               "preco": ("custo", "total_minutos"),
               "caminhada": ("minutos_caminhada", "total_minutos", "custo")}[criterio]
@@ -98,6 +121,50 @@ def run(data):
         for item in opcoes:
             item.pop("minutos_caminhada")
     return {"opcoes": opcoes, "dentro_do_limite": len(opcoes)}
+
+
+def resumo(relatorio, total_opcoes):
+    """Omitir identificação, endereços e URLs, sem alterar os filtros aplicados."""
+    aceitas = relatorio["opcoes"]
+    custos = [item["custo"] for item in aceitas]
+    tempos = [item["total_minutos"] for item in aceitas]
+    return {
+        "total_opcoes": total_opcoes,
+        "dentro_do_limite": len(aceitas),
+        "fora_do_limite": total_opcoes - len(aceitas),
+        "custo_minimo": min(custos, default=None),
+        "custo_maximo": max(custos, default=None),
+        "tempo_minimo": min(tempos, default=None),
+        "tempo_maximo": max(tempos, default=None),
+    }
+
+
+def alternativas_eficientes(relatorio):
+    """Retain every non-dominated option, preserving the requested ordering.
+
+    A dominates B only if A is no worse on all three metrics and strictly
+    better on at least one. Identical metrics remain distinct alternatives.
+    With at most 100 validated records, the quadratic comparison is bounded.
+    """
+    aceitas = relatorio["opcoes"]
+    campos = ("custo", "total_minutos", "minutos_caminhada")
+    medidas = [tuple(item[campo] for campo in campos) for item in aceitas]
+
+    def domina(a, b):
+        return all(x <= y for x, y in zip(a, b)) and any(
+            x < y for x, y in zip(a, b)
+        )
+
+    selecionadas = [
+        item for item, medidas_item in zip(aceitas, medidas)
+        if not any(domina(outra, medidas_item) for outra in medidas)
+    ]
+    return {
+        "opcoes": selecionadas,
+        "dentro_do_limite": len(aceitas),
+        "eficientes": len(selecionadas),
+        "opcoes_dominadas": len(aceitas) - len(selecionadas),
+    }
 
 
 import argparse
@@ -125,6 +192,11 @@ def rejeitar_constante_json(constante):
     raise ValueError(f"Constante numérica inválida em JSON: {constante}.")
 
 
+def _file_fingerprint(snapshot):
+    return (snapshot.st_dev, snapshot.st_ino, snapshot.st_mode,
+            snapshot.st_size, snapshot.st_mtime_ns, snapshot.st_ctime_ns)
+
+
 def read_input(path):
     """Read only a bounded regular file, or explicitly requested stdin."""
     if path == "-":
@@ -140,10 +212,17 @@ def read_input(path):
         fd = os.open(filename, flags)
         try:
             opened = os.fstat(fd)
-            if not stat.S_ISREG(opened.st_mode) or not os.path.samestat(before, opened):
+            if not stat.S_ISREG(opened.st_mode) or _file_fingerprint(before) != _file_fingerprint(opened):
                 raise OSError()
             with os.fdopen(fd, "rb", closefd=False) as source:
-                return source.read(MAX_JSON_BYTES + 1)
+                raw = source.read(MAX_JSON_BYTES + 1)
+                # Reject observable changes while reading, including replacement
+                # of the pathname. This is not a transactional file snapshot.
+                if (_file_fingerprint(os.fstat(fd)) != _file_fingerprint(opened)
+                        or _file_fingerprint(filename.lstat()) != _file_fingerprint(opened)
+                        or len(raw) != min(opened.st_size, MAX_JSON_BYTES + 1)):
+                    raise OSError()
+                return raw
         finally:
             os.close(fd)
     except OSError:
@@ -153,7 +232,12 @@ def read_input(path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("entrada", help="Arquivo JSON com os dados ou - para a entrada padrão")
-    parser.add_argument("--csv", action="store_true", help="Exportar as opções de estacionamento e seus percursos em CSV")
+    formato = parser.add_mutually_exclusive_group()
+    formato.add_argument("--csv", action="store_true", help="Exportar as opções de estacionamento e seus percursos em CSV")
+    formato.add_argument("--resumo", action="store_true", help="Exportar apenas totais e faixas, sem nomes, endereços ou links")
+    formato.add_argument("--eficientes", action="store_true", help="Exibir alternativas não dominadas em custo, tempo total e caminhada")
+    formato.add_argument("--diagnostico-limites", action="store_true",
+                         help="Contar exclusões por critérios e combinações, sem nomes ou links")
     args = parser.parse_args()
 
     try:
@@ -167,10 +251,18 @@ def main():
         )
         if not isinstance(data, dict):
             raise ValueError("A entrada deve ser um objeto JSON.")
-        result = run(data)
+        # Request walking metrics internally without modifying the caller's
+        # JSON or changing ordering/default fields in the legacy reports.
+        if args.eficientes and "ordenar_por" not in data:
+            data = {**data, "ordenar_por": "tempo"}
+        result = run(data, diagnostico=args.diagnostico_limites)
+        if args.eficientes:
+            result = alternativas_eficientes(result)
         # Stage the complete report before writing stdout. In particular,
         # the sum of two representable integers may exceed Python's decimal
         # conversion limit during JSON or CSV serialization.
+        if args.resumo:
+            result = resumo(result, len(data["opcoes"]))
         if args.csv:
             buffer = io.StringIO(newline="")
             escrever_csv(result, buffer)
